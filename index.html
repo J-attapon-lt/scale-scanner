@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scale Port Scanner — ตรวจค่า Serial ของหัวอ่านเครื่องชั่ง</title>
+<style>
+    :root {
+        --bg: #1f2327; --panel: #2a2f35; --line: #3a4048; --text: #e6e6e6; --muted: #9aa4ae;
+        --accent: #3cff01; --ok: #4caf50; --warn: #ffb300; --bad: #ef5350;
+    }
+    * { box-sizing: border-box; }
+    body {
+        margin: 0; padding: 16px; background: var(--bg); color: var(--text);
+        font-family: "IBM Plex Sans Thai", "Sarabun", "Segoe UI", Tahoma, sans-serif; font-size: 15px;
+    }
+    h1 { font-size: 20px; margin: 0 0 4px; color: var(--accent); }
+    .sub { color: var(--muted); margin-bottom: 14px; font-size: 13px; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; }
+    .panel h2 { font-size: 15px; margin: 0 0 10px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+    label { cursor: pointer; }
+    input[type=number], select {
+        background: #15181b; color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px;
+        font-family: inherit;
+    }
+    input[type=number] { width: 90px; }
+    button {
+        background: #3a4048; color: var(--text); border: 1px solid #50575f; border-radius: 6px;
+        padding: 7px 14px; cursor: pointer; font-family: inherit; font-size: 14px;
+    }
+    button.primary { background: #2e7d32; border-color: #43a047; }
+    button.danger { background: #8e2b2b; border-color: #b23b3b; }
+    button:disabled { opacity: .4; cursor: not-allowed; }
+    .mono { font-family: Consolas, "Courier New", monospace; }
+    #portInfo { color: var(--muted); }
+    #progressBar { height: 6px; background: #15181b; border-radius: 3px; overflow: hidden; margin-top: 10px; }
+    #progressBar > div { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+    #log { white-space: pre-wrap; max-height: 160px; overflow: auto; font-size: 12px; color: var(--muted); margin-top: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; }
+    tr.best td { background: rgba(60, 255, 1, .08); }
+    .sample { white-space: pre; overflow-x: auto; max-width: 520px; font-size: 12px; }
+    .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+    .b-ok { background: var(--ok); color: #000; } .b-warn { background: var(--warn); color: #000; } .b-bad { background: var(--bad); color: #fff; }
+    #summary { font-size: 16px; }
+    #summary .cfg { font-size: 22px; color: var(--accent); font-weight: 700; }
+    .note { font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<h1>⚖ Scale Port Scanner</h1>
+<div class="sub">ตรวจหา baudRate / dataBits / parity / stopBits ของหัวอ่านเครื่องชั่ง — อ่านอย่างเดียว ไม่ส่งข้อมูลใด ๆ ไปที่อุปกรณ์</div>
+
+<div class="panel">
+    <h2>1. เลือกพอร์ต</h2>
+    <div class="row">
+        <button id="btnPick" class="primary">เลือกพอร์ต…</button>
+        <span id="portInfo">ยังไม่ได้เลือกพอร์ต</span>
+    </div>
+    <div class="note" style="margin-top:6px">ต้องเปิดผ่าน Chrome / Edge บนเดสก์ท็อป และผ่าน HTTPS หรือ localhost — ถ้าโปรแกรมชั่งอื่นเปิดพอร์ตนี้อยู่ จะสแกนไม่ได้ (ไม่ควรไปแย่งพอร์ตของระบบที่กำลังใช้งาน)</div>
+</div>
+
+<div class="panel">
+    <h2>2. ตั้งค่าการสแกน</h2>
+    <div class="row" id="baudChecks"></div>
+    <div class="row" style="margin-top:10px">
+        <label>เวลาอ่านต่อ baud (ms) <input type="number" id="duration" min="500" step="250" value="2000"></label>
+        <label>DTR <select id="dtr"><option value="">ไม่แตะ</option><option value="on">ON</option><option value="off">OFF</option></select></label>
+        <label>RTS <select id="rts"><option value="">ไม่แตะ</option><option value="on">ON</option><option value="off">OFF</option></select></label>
+        <label><input type="checkbox" id="confirm" checked> ยืนยันผลด้วยการเปิดซ้ำด้วยค่าที่เดาได้</label>
+    </div>
+    <div class="note" style="margin-top:6px">หัวอ่านต้องอยู่ในโหมดส่งข้อมูลต่อเนื่อง (continuous) — ถ้าเป็นโหมดส่งเมื่อกด Print ให้กด Print ซ้ำ ๆ ระหว่างสแกน หรือเพิ่มเวลาอ่าน</div>
+</div>
+
+<div class="panel">
+    <div class="row">
+        <button id="btnScan" class="primary" disabled>▶ เริ่มสแกน</button>
+        <button id="btnStop" class="danger" disabled>■ หยุด</button>
+        <button id="btnCopy" disabled>คัดลอกผล (JSON)</button>
+        <span id="status"></span>
+    </div>
+    <div id="progressBar"><div></div></div>
+    <div id="log" class="mono"></div>
+</div>
+
+<div class="panel" id="summaryPanel" style="display:none">
+    <h2>ผลสรุป</h2>
+    <div id="summary"></div>
+</div>
+
+<div class="panel" id="resultPanel" style="display:none">
+    <h2>ผลแต่ละ baud (เรียงตามคะแนน)</h2>
+    <table>
+        <thead><tr><th>Baud</th><th>คะแนน</th><th>ค่าที่เดาได้</th><th>ไบต์</th><th>Error</th><th>ตัวอย่างข้อมูล</th></tr></thead>
+        <tbody id="resultBody"></tbody>
+    </table>
+</div>
+
+<script>
+"use strict";
+const BAUDS = [9600, 2400, 4800, 19200, 1200, 38400, 57600, 115200, 300, 600, 14400];
+const DEFAULT_ON = [9600, 2400, 4800, 19200, 1200, 38400, 57600, 115200];
+
+let port = null;
+let stopRequested = false;
+let activeReader = null;
+let lastResults = null;
+
+const $ = id => document.getElementById(id);
+
+// ---------- UI setup ----------
+for (const b of BAUDS) {
+    const lbl = document.createElement("label");
+    lbl.innerHTML = `<input type="checkbox" value="${b}" ${DEFAULT_ON.includes(b) ? "checked" : ""}> ${b}`;
+    $("baudChecks").appendChild(lbl);
+}
+
+function log(msg) {
+    const t = new Date().toLocaleTimeString();
+    $("log").textContent += `[${t}] ${msg}\n`;
+    $("log").scrollTop = $("log").scrollHeight;
+}
+function setStatus(s) { $("status").textContent = s; }
+function setProgress(p) { document.querySelector("#progressBar > div").style.width = (p * 100) + "%"; }
+
+function describePort(p) {
+    const info = p.getInfo();
+    if (info.usbVendorId === undefined) return "พอร์ต Serial (ไม่ใช่ USB หรือไม่มีข้อมูล VID/PID)";
+    const hex = n => n.toString(16).toUpperCase().padStart(4, "0");
+    const known = {
+        "0403": "FTDI", "1A86": "WCH (CH340/CH341)", "067B": "Prolific (PL2303)",
+        "10C4": "Silicon Labs (CP210x)", "2341": "Arduino", "0483": "STMicroelectronics"
+    };
+    const vid = hex(info.usbVendorId);
+    return `USB VID:PID = ${vid}:${hex(info.usbProductId)}${known[vid] ? " — " + known[vid] : ""}`;
+}
+
+// ---------- Analysis (logic เดียวกับเวอร์ชัน Python) ----------
+function popcount(b) { let c = 0; while (b) { c += b & 1; b >>= 1; } return c; }
+function isTextByte(b) { return (b >= 0x20 && b <= 0x7E) || b === 0x0D || b === 0x0A || b === 0x09 || b === 0x02 || b === 0x03; }
+
+function analyze(bytes, errorCount) {
+    const n = bytes.length;
+    const res = { bytes: n, errors: errorCount, score: 0, dataBits: 8, parity: "none", stopBits: 1, reason: "" };
+    if (n < 8) { res.reason = n === 0 ? "ไม่มีข้อมูล" : "ข้อมูลน้อยเกินไป"; res.score = errorCount ? 0 : 0; return res; }
+
+    const high = bytes.reduce((a, b) => a + (b & 0x80 ? 1 : 0), 0);
+    let data = bytes;
+    if (high === 0) {
+        res.dataBits = 8; res.parity = "none"; res.stopBits = 1;
+    } else if (high === n) {
+        // bit7 เป็น 1 ทุกไบต์ = stop bit ตัวแรกของเฟรม 7 บิต
+        res.dataBits = 7; res.parity = "none"; res.stopBits = 2;
+        data = bytes.map(b => b & 0x7F);
+    } else if (bytes.every(b => popcount(b) % 2 === 0)) {
+        res.dataBits = 7; res.parity = "even";
+        data = bytes.map(b => b & 0x7F);
+    } else if (bytes.every(b => popcount(b) % 2 === 1)) {
+        res.dataBits = 7; res.parity = "odd";
+        data = bytes.map(b => b & 0x7F);
+    } else {
+        res.reason = "bit7 ไม่สอดคล้องกับ parity ใด — น่าจะ baud ผิด หรือเป็นข้อมูล binary";
+    }
+
+    const textRatio = data.filter(isTextByte).length / n;
+    const digitRatio = data.filter(b => b >= 0x30 && b <= 0x39).length / n;
+    const hasEOL = data.includes(0x0D) || data.includes(0x0A) || data.includes(0x03);
+
+    // ความสม่ำเสมอของความยาวเฟรม (หัวอ่านแบบ continuous มักส่งเฟรมยาวเท่ากันซ้ำ ๆ)
+    let frameScore = 0;
+    const text = String.fromCharCode(...data);
+    const frames = text.split(/\r\n|\r|\n|\x03/).filter(s => s.length > 0);
+    if (frames.length >= 3) {
+        const lens = frames.slice(1, -1).map(s => s.length); // ตัดหัว-ท้ายที่อาจขาด
+        if (lens.length) {
+            const counts = {};
+            for (const L of lens) counts[L] = (counts[L] || 0) + 1;
+            frameScore = Math.max(...Object.values(counts)) / lens.length;
+        }
+    }
+
+    const errRatio = Math.min(1, errorCount / 3);
+    // คะแนนโบนัสนับเฉพาะเมื่อข้อมูลส่วนใหญ่เป็นข้อความ — กันข้อมูลขยะ (baud ผิด) ได้คะแนนสูงโดยบังเอิญ
+    const textual = textRatio >= 0.8 ? 1 : 0;
+    res.score = Math.round(
+        textRatio * 55
+        + textual * ((hasEOL ? 15 : 0) + Math.min(digitRatio * 3, 1) * 10 + frameScore * 20)
+        - errRatio * 40
+    );
+    res.score = Math.max(0, Math.min(100, res.score));
+    res.textRatio = +textRatio.toFixed(2);
+    res.frameConsistency = +frameScore.toFixed(2);
+    res.sample = text.slice(0, 160);
+    res.hex = Array.from(bytes.slice(0, 48), b => b.toString(16).toUpperCase().padStart(2, "0")).join(" ");
+    if (!res.reason) res.reason = res.score >= 70 ? "อ่านออกเป็นข้อความ" : res.score >= 40 ? "อ่านออกบางส่วน" : "ข้อมูลไม่เป็นข้อความ";
+    return res;
+}
+
+// ---------- Serial I/O ----------
+async function readFor(options, durationMs) {
+    await port.open(options);
+    const sig = {};
+    if ($("dtr").value) sig.dataTerminalReady = $("dtr").value === "on";
+    if ($("rts").value) sig.requestToSend = $("rts").value === "on";
+    if (Object.keys(sig).length) await port.setSignals(sig);
+
+    const chunks = [];
+    let errors = 0;
+    const errorNames = [];
+    const deadline = Date.now() + durationMs;
+    try {
+        while (port.readable && Date.now() < deadline && !stopRequested) {
+            activeReader = port.readable.getReader();
+            const timer = setTimeout(() => activeReader && activeReader.cancel().catch(() => {}),
+                                     Math.max(0, deadline - Date.now()));
+            try {
+                while (true) {
+                    const { value, done } = await activeReader.read();
+                    if (done) break;
+                    if (value) chunks.push(value);
+                }
+            } catch (e) {
+                // ParityError / FramingError / BreakError / BufferOverrunError = อ่านต่อได้
+                errors++;
+                errorNames.push(e.name || String(e));
+                if (e.name === "NetworkError") throw e; // สายหลุด
+            } finally {
+                clearTimeout(timer);
+                activeReader.releaseLock();
+                activeReader = null;
+            }
+        }
+    } finally {
+        await port.close().catch(() => {});
+    }
+    const total = chunks.reduce((a, c) => a + c.length, 0);
+    const bytes = new Uint8Array(total);
+    let off = 0;
+    for (const c of chunks) { bytes.set(c, off); off += c.length; }
+    return { bytes: Array.from(bytes), errors, errorNames };
+}
+
+async function scan() {
+    const bauds = [...document.querySelectorAll("#baudChecks input:checked")].map(i => +i.value);
+    if (!bauds.length) { alert("เลือก baud อย่างน้อย 1 ค่า"); return; }
+    const duration = Math.max(500, +$("duration").value || 2000);
+
+    stopRequested = false;
+    $("btnScan").disabled = true; $("btnPick").disabled = true; $("btnStop").disabled = false; $("btnCopy").disabled = true;
+    $("resultBody").innerHTML = ""; $("summaryPanel").style.display = "none"; $("resultPanel").style.display = "";
+    $("log").textContent = "";
+
+    const results = [];
+    const steps = bauds.length + ($("confirm").checked ? 1 : 0);
+    try {
+        for (let i = 0; i < bauds.length && !stopRequested; i++) {
+            const baud = bauds[i];
+            setStatus(`กำลังอ่านที่ ${baud} (8N1)…`);
+            log(`เปิด ${baud} 8N1 อ่าน ${duration} ms`);
+            const r = await readFor({ baudRate: baud, dataBits: 8, parity: "none", stopBits: 1 }, duration);
+            const a = analyze(r.bytes, r.errors);
+            a.baudRate = baud; a.errorNames = r.errorNames;
+            results.push(a);
+            log(`  ${baud}: ${a.bytes} ไบต์, error ${a.errors}${r.errorNames.length ? " (" + [...new Set(r.errorNames)].join(",") + ")" : ""}, คะแนน ${a.score}`);
+            renderResults(results);
+            setProgress((i + 1) / steps);
+        }
+
+        results.sort((x, y) => y.score - x.score);
+        const best = results[0];
+        let confirmed = null;
+        if (!stopRequested && best && best.score >= 40 && $("confirm").checked) {
+            const opts = { baudRate: best.baudRate, dataBits: best.dataBits, parity: best.parity, stopBits: best.stopBits };
+            setStatus(`ยืนยันผล ${fmtCfg(opts)}…`);
+            log(`ยืนยัน: เปิดใหม่ด้วย ${fmtCfg(opts)}`);
+            const r = await readFor(opts, duration);
+            // เมื่อเปิดด้วย dataBits ที่ถูกต้องแล้ว ข้อมูลที่ได้ควรเป็น 7/8 บิตตรง ๆ จึงวิเคราะห์แบบ 8N1
+            const text = r.bytes.filter(isTextByte).length / Math.max(1, r.bytes.length);
+            confirmed = { ...opts, bytes: r.bytes.length, errors: r.errors, textRatio: +text.toFixed(2),
+                          ok: r.bytes.length >= 8 && r.errors === 0 && text >= 0.9,
+                          sample: String.fromCharCode(...r.bytes.slice(0, 160)) };
+            log(`  ยืนยัน: ${confirmed.bytes} ไบต์, error ${confirmed.errors}, ข้อความ ${Math.round(text * 100)}% → ${confirmed.ok ? "ผ่าน" : "ไม่ผ่าน"}`);
+            setProgress(1);
+        }
+        lastResults = { scannedAt: new Date().toISOString(), port: port ? describePort(port) : null,
+                        durationMs: duration, best: best || null, confirmed, results };
+        renderResults(results);
+        renderSummary(best, confirmed);
+        if (!stopRequested) setProgress(1);
+        setStatus(stopRequested ? "หยุดแล้ว" : "เสร็จ");
+    } catch (e) {
+        log("ผิดพลาด: " + e);
+        setStatus("ผิดพลาด: " + (e.message || e));
+        if (String(e).includes("already open") || e.name === "InvalidStateError")
+            alert("เปิดพอร์ตไม่ได้ — อาจมีโปรแกรมอื่นใช้พอร์ตนี้อยู่");
+    } finally {
+        $("btnScan").disabled = !port; $("btnPick").disabled = false; $("btnStop").disabled = true;
+        $("btnCopy").disabled = !lastResults;
+    }
+}
+
+function fmtCfg(o) {
+    const p = { none: "N", even: "E", odd: "O" }[o.parity];
+    return `${o.baudRate} ${o.dataBits}${p}${o.stopBits}`;
+}
+
+function renderResults(results) {
+    const sorted = [...results].sort((x, y) => y.score - x.score);
+    const tbody = $("resultBody");
+    tbody.innerHTML = "";
+    sorted.forEach((r, i) => {
+        const tr = document.createElement("tr");
+        if (i === 0 && r.score >= 40) tr.className = "best";
+        const cls = r.score >= 70 ? "b-ok" : r.score >= 40 ? "b-warn" : "b-bad";
+        const cells = [
+            r.baudRate,
+            null,
+            r.bytes ? `${r.dataBits}-${r.parity}-${r.stopBits}` : "-",
+            r.bytes,
+            r.errors ? `${r.errors} (${[...new Set(r.errorNames)].join(", ")})` : "0",
+            null
+        ];
+        cells.forEach((c, idx) => {
+            const td = document.createElement("td");
+            if (idx === 1) td.innerHTML = `<span class="badge ${cls}">${r.score}</span>`;
+            else if (idx === 5) {
+                td.className = "mono sample";
+                td.textContent = r.bytes ? visible(r.sample || "") + "\nHEX: " + (r.hex || "") : r.reason;
+                td.title = r.reason;
+            } else td.textContent = c;
+            tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+    });
+}
+
+function visible(s) {
+    // แสดงอักขระควบคุมให้มองเห็น
+    return s.replace(/\r/g, "␍").replace(/\n/g, "␊\n").replace(/\x02/g, "␂").replace(/\x03/g, "␃")
+            .replace(/[\x00-\x01\x04-\x08\x0B\x0C\x0E-\x1F\x7F]/g, c => `<${c.charCodeAt(0).toString(16).padStart(2, "0")}>`);
+}
+
+function renderSummary(best, confirmed) {
+    const el = $("summary");
+    $("summaryPanel").style.display = "";
+    if (!best || best.score < 40) {
+        el.textContent = "ไม่พบค่าที่อ่านออกได้ชัดเจน — ตรวจสายสัญญาณ (TX/RX/GND), ตั้งหัวอ่านเป็นโหมด continuous หรือกด Print ระหว่างสแกน แล้วลองใหม่";
+        return;
+    }
+    const cfg = { baudRate: best.baudRate, dataBits: best.dataBits, parity: best.parity, stopBits: best.stopBits };
+    let html = `ค่าที่น่าจะถูกต้อง: <span class="cfg mono">${fmtCfg(cfg)}</span><br>`;
+    html += `<span class="mono">baudRate = ${cfg.baudRate}, dataBits = ${cfg.dataBits}, parity = "${cfg.parity}", stopBits = ${cfg.stopBits}</span><br>`;
+    if (confirmed) {
+        html += confirmed.ok
+            ? `<span class="badge b-ok">ยืนยันแล้ว</span> เปิดซ้ำด้วยค่านี้ ไม่มี error และอ่านเป็นข้อความได้ ${Math.round(confirmed.textRatio * 100)}%`
+            : `<span class="badge b-warn">ยังไม่ยืนยัน</span> เปิดซ้ำแล้ว error ${confirmed.errors}, ข้อความ ${Math.round(confirmed.textRatio * 100)}% — ควรตรวจกับคู่มือ/เมนูหัวอ่าน`;
+    }
+    if (cfg.stopBits === 1)
+        html += `<div class="note" style="margin-top:6px">หมายเหตุ: ฝั่งรับแยก stopBits 1 กับ 2 ไม่ได้ (อ่านด้วย 1 ได้ทั้งคู่) — มีผลเฉพาะตอนส่งคำสั่งไปหาหัวอ่าน</div>`;
+    el.innerHTML = html;
+}
+
+// ---------- Buttons ----------
+$("btnPick").onclick = async () => {
+    if (!("serial" in navigator)) { alert("เบราว์เซอร์นี้ไม่รองรับ Web Serial API (ใช้ Chrome / Edge บนเดสก์ท็อป ผ่าน HTTPS หรือ localhost)"); return; }
+    try {
+        port = await navigator.serial.requestPort();
+        $("portInfo").textContent = describePort(port);
+        $("btnScan").disabled = false;
+    } catch (e) {
+        if (e.name !== "NotFoundError") alert("เลือกพอร์ตไม่สำเร็จ: " + e);
+    }
+};
+$("btnScan").onclick = scan;
+$("btnStop").onclick = () => {
+    stopRequested = true;
+    if (activeReader) activeReader.cancel().catch(() => {});
+    setStatus("กำลังหยุด…");
+};
+$("btnCopy").onclick = async () => {
+    const txt = JSON.stringify(lastResults, null, 2);
+    try { await navigator.clipboard.writeText(txt); setStatus("คัดลอก JSON แล้ว"); }
+    catch { const w = window.open(); w.document.body.textContent = txt; }
+};
+
+if ("serial" in navigator) {
+    navigator.serial.addEventListener("disconnect", e => {
+        if (e.target === port) {
+            stopRequested = true;
+            log("อุปกรณ์ถูกถอดออก");
+            port = null; $("portInfo").textContent = "อุปกรณ์ถูกถอดออก — เลือกพอร์ตใหม่"; $("btnScan").disabled = true;
+        }
+    });
+}
+</script>
+</body>
+</html>
