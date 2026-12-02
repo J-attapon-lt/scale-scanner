@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>คู่มือการย้ายฐานข้อมูล MSSQL ไปยัง PostgreSQL</title>
+<style>
+@font-face { font-family: "Plex Thai"; font-weight: 400; src: url(ibm-plex-sans-thai-thai-400-normal.woff2) format("woff2"); unicode-range: U+0E00-0E7F, U+200C-200D, U+25CC; }
+@font-face { font-family: "Plex Thai"; font-weight: 600; src: url(ibm-plex-sans-thai-thai-600-normal.woff2) format("woff2"); unicode-range: U+0E00-0E7F, U+200C-200D, U+25CC; }
+@font-face { font-family: "Plex Thai"; font-weight: 700; src: url(ibm-plex-sans-thai-thai-700-normal.woff2) format("woff2"); unicode-range: U+0E00-0E7F, U+200C-200D, U+25CC; }
+@font-face { font-family: "Plex Thai"; font-weight: 400; src: url(ibm-plex-sans-thai-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Plex Thai"; font-weight: 600; src: url(ibm-plex-sans-thai-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Plex Thai"; font-weight: 700; src: url(ibm-plex-sans-thai-latin-700-normal.woff2) format("woff2"); }
+
+:root {
+  --ink: #1d2733; --muted: #5d6b7a; --line: #d8dee5; --soft: #f3f6f9;
+  --brand: #1b6e3a; --brand-soft: #e6f3ea; --blue: #1f5fa8; --blue-soft: #e8f0fa;
+  --warn: #9a6200; --warn-soft: #fff5e0; --bad: #b3261e; --bad-soft: #fdecea;
+}
+@page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+* { box-sizing: border-box; }
+html { font-size: 10.5pt; }
+body { margin: 0; font-family: "Plex Thai", sans-serif; color: var(--ink); line-height: 1.6; }
+code, pre, .mono { font-family: "JetBrains Mono", "DejaVu Sans Mono", "Plex Thai", monospace; }
+code { font-size: .88em; background: var(--soft); border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; }
+pre { font-size: 8.6pt; line-height: 1.5; background: #1f2630; color: #e8edf2; border-radius: 6px; padding: 9px 12px; margin: 6px 0 10px;
+      white-space: pre-wrap; word-break: break-all; break-inside: avoid; }
+pre .c { color: #8fa3b8; } pre .p { color: #7ee787; }
+h1 { line-height: 1.3; }
+h3 { line-height: 1.6; break-after: avoid; }
+h2 { line-height: 1.5; break-inside: avoid; }
+h2 { font-size: 15pt; color: var(--brand); margin: 0 0 8px; padding-bottom: 5px; border-bottom: 2px solid var(--brand); }
+h3 { font-size: 11.5pt; margin: 6px 0 5px; padding-top: 8px; color: var(--ink); }
+p { margin: 4px 0 8px; }
+ul, ol { margin: 4px 0 8px; padding-left: 20px; } li { margin: 2px 0; }
+section { break-before: page; padding-top: 8px; }
+section.cont { break-before: auto; margin-top: 22px; }
+table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 9.5pt; break-inside: auto; }
+th, td { border: 1px solid var(--line); padding: 4px 7px; text-align: left; vertical-align: top; }
+th { background: var(--soft); font-weight: 600; }
+tr { break-inside: avoid; }
+td.k { white-space: nowrap; font-family: "JetBrains Mono", monospace; font-size: 8.8pt; }
+.box { border-radius: 6px; padding: 8px 12px; margin: 8px 0 10px; border-left: 4px solid; break-inside: avoid; }
+.box b:first-child { display: block; margin-bottom: 2px; }
+.note { background: var(--blue-soft); border-color: var(--blue); }
+.warn { background: var(--warn-soft); border-color: var(--warn); }
+.danger { background: var(--bad-soft); border-color: var(--bad); }
+.ok { background: var(--brand-soft); border-color: var(--brand); }
+.step { display: flex; gap: 10px; margin: 10px 0; break-inside: avoid; }
+.step .n { flex: 0 0 26px; height: 26px; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 700;
+           display: flex; align-items: center; justify-content: center; font-size: 10pt; margin-top: 1px; }
+.step .b { flex: 1; min-width: 0; }
+.step .b > p:first-child { margin-top: 0; }
+.fig { text-align: center; margin: 8px 0 12px; break-inside: avoid; }
+.fig img { max-width: 100%; border: 1px solid var(--line); border-radius: 6px; }
+.fig .cap { font-size: 8.8pt; color: var(--muted); margin-top: 3px; }
+.tag { display: inline-block; font-size: 8.5pt; font-weight: 600; padding: 0 7px; border-radius: 9px; }
+.t-ok { background: #4caf50; color: #000; } .t-warn { background: #ffb300; color: #000; } .t-bad { background: #ef5350; color: #fff; } .t-mute { background: #cfd6dd; }
+
+/* ---------- cover ---------- */
+.cover { height: 257mm; display: flex; flex-direction: column; justify-content: space-between; break-after: page; }
+.cover .top { border-top: 8px solid var(--brand); padding-top: 26mm; }
+.cover .kicker { color: var(--brand); font-weight: 600; letter-spacing: .5px; font-size: 11pt; }
+.cover h1 { font-size: 30pt; margin: 6px 0 4px; }
+.cover .sub { font-size: 14pt; color: var(--muted); }
+.cover .icon { width: 92px; height: 92px; border-radius: 22px; background: var(--brand); color: #fff; font-size: 52px;
+               display: flex; align-items: center; justify-content: center; margin-bottom: 20px; }
+.cover .meta { border-top: 1px solid var(--line); padding-top: 10px; font-size: 9.5pt; color: var(--muted); }
+.cover .meta table { font-size: 9.5pt; } .cover .meta td { border: none; padding: 2px 0; }
+.cover .meta td:first-child { width: 120px; font-weight: 600; color: var(--ink); }
+
+/* ---------- architecture ---------- */
+.arch { display: flex; align-items: stretch; gap: 0; margin: 10px 0 6px; break-inside: avoid; }
+.arch .node { flex: 1; border: 1.5px solid var(--line); border-radius: 8px; padding: 8px; text-align: center; background: #fff; }
+.arch .node .t { font-weight: 700; font-size: 10pt; }
+.arch .node .d { font-size: 8.4pt; color: var(--muted); line-height: 1.45; }
+.arch .node.main { border-color: var(--brand); background: var(--brand-soft); }
+.arch .arrow { flex: 0 0 34px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--muted); font-size: 7.5pt; text-align: center; line-height: 1.2; }
+.arch .arrow span { font-size: 16pt; color: var(--brand); line-height: 1; }
+
+.toc { columns: 2; column-gap: 24px; font-size: 10pt; margin-top: 6px; }
+.toc div { break-inside: avoid; padding: 2px 0; border-bottom: 1px dotted var(--line); }
+.toc b { color: var(--brand); display: inline-block; width: 22px; }
+
+.check { list-style: none; padding-left: 0; }
+.check li { padding: 4px 0 4px 26px; position: relative; border-bottom: 1px dotted var(--line); }
+.check li::before { content: ""; position: absolute; left: 2px; top: 7px; width: 13px; height: 13px; border: 1.5px solid var(--ink); border-radius: 2px; }
+.sign { display: flex; gap: 30px; margin-top: 26px; }
+.sign div { flex: 1; text-align: center; font-size: 9.5pt; }
+.sign .line { border-bottom: 1px solid var(--ink); height: 30px; margin-bottom: 4px; }
+.two { display: flex; gap: 14px; } .two > div { flex: 1; min-width: 0; }
+.compact th, .compact td { padding: 2px 6px; font-size: 8.8pt; }
+</style></head>
+<body>
+
+<!-- =============================== COVER =============================== -->
+<div class="cover">
+  <div class="top" style="border-top-color:var(--blue)">
+    <div class="icon" style="background:var(--blue);font-size:34px;font-weight:700">⇄</div>
+    <div class="kicker" style="color:var(--blue)">คู่มือการย้ายฐานข้อมูล</div>
+    <h1>Microsoft SQL Server<br>→ PostgreSQL</h1>
+    <div class="sub">ขั้นตอนย้ายแบบปลอดภัย ไม่แตะระบบเดิม<br>ตรวจสอบได้ และถอยกลับได้</div>
+  </div>
+  <div>
+    <div style="font-weight:600;margin-bottom:4px">เนื้อหา</div>
+    <div class="toc">
+      <div><b>1</b>ภาพรวมและหลักการ</div>
+      <div><b>2</b>สำรวจฐานข้อมูลเดิม</div>
+      <div><b>3</b>Backup และผู้ใช้สำหรับย้าย</div>
+      <div><b>4</b>ติดตั้ง PostgreSQL</div>
+      <div><b>5</b>แปลงโครงสร้างตาราง</div>
+      <div><b>6</b>ย้ายข้อมูล</div>
+      <div><b>7</b>ตรวจสอบความครบถ้วน</div>
+      <div><b>8</b>แก้ SQL และโปรแกรม</div>
+      <div><b>9</b>Stored Procedure / Trigger</div>
+      <div><b>10</b>วันสลับระบบ และแผนถอยกลับ</div>
+      <div><b>11</b>การแก้ปัญหา</div>
+      <div><b>12</b>Checklist</div>
+    </div>
+    <div class="box note" style="margin-top:14px;font-size:9.5pt"><b>ชื่อในตัวอย่างเป็นค่าสมมติ</b>
+    <code>SourceDB</code> (ฐานข้อมูล MSSQL เดิม), <code>targetdb</code> (ฐานข้อมูล PostgreSQL ใหม่), <code>mssql-host</code>, <code>pg-host</code>, ชื่อตารางและคอลัมน์ในตัวอย่าง — แทนด้วยค่าจริงของระบบคุณ</div>
+    <div class="meta" style="margin-top:10px">
+      <table><tr><td>ฉบับวันที่</td><td>2 ธันวาคม 2569</td></tr>
+      <tr><td>ใช้กับ</td><td>SQL Server 2012 ขึ้นไป → PostgreSQL 14 ขึ้นไป</td></tr></table>
+    </div>
+  </div>
+</div>
+
+<!-- =============================== 1 =============================== -->
+<section style="break-before:auto">
+<h2>1. ภาพรวมและหลักการ</h2>
+<h3>หลักการ 4 ข้อ</h3>
+<div class="step"><div class="n">1</div><div class="b"><b>ไม่แตะระบบเดิม</b> — ใช้ผู้ใช้ MSSQL ที่ <b>อ่านได้อย่างเดียว</b> ระบบเดิมทำงานต่อได้ตลอดช่วงเตรียมการ</div></div>
+<div class="step"><div class="n">2</div><div class="b"><b>ซ้อมก่อนเสมอ</b> — ย้ายรอบทดสอบหลายรอบจนตรวจผลผ่าน ก่อนนัดวันสลับระบบจริง</div></div>
+<div class="step"><div class="n">3</div><div class="b"><b>ตรวจด้วยตัวเลข</b> — จำนวนแถวและผลรวมต้องตรงกันทุกตาราง ไม่ใช้ความรู้สึก</div></div>
+<div class="step"><div class="n">4</div><div class="b"><b>ถอยกลับได้</b> — เก็บ MSSQL ไว้แบบ read-only จนกว่าระบบใหม่จะเสถียร</div></div>
+
+<h3>ขั้นตอนทั้งหมด</h3>
+<table>
+  <tr><th style="width:6%">ขั้น</th><th>งาน</th><th style="width:30%">กระทบระบบเดิม</th></tr>
+  <tr><td>2</td><td>สำรวจตาราง ชนิดข้อมูล stored procedure trigger</td><td><span class="tag t-ok">ไม่กระทบ</span> อ่านอย่างเดียว</td></tr>
+  <tr><td>3</td><td>Backup แบบ COPY_ONLY และสร้างผู้ใช้อ่านอย่างเดียว</td><td><span class="tag t-ok">ไม่กระทบ</span></td></tr>
+  <tr><td>4</td><td>ติดตั้ง PostgreSQL ตัวใหม่</td><td><span class="tag t-ok">ไม่กระทบ</span></td></tr>
+  <tr><td>5–6</td><td>แปลงโครงสร้าง และย้ายข้อมูลรอบทดสอบ</td><td><span class="tag t-warn">มีภาระการอ่าน</span> ทำนอกเวลาทำงาน</td></tr>
+  <tr><td>7</td><td>ตรวจจำนวนแถว ผลรวม ภาษาไทย วันที่</td><td><span class="tag t-ok">ไม่กระทบ</span></td></tr>
+  <tr><td>8–9</td><td>แก้ SQL ในโปรแกรม แปลง procedure / trigger</td><td><span class="tag t-ok">ไม่กระทบ</span></td></tr>
+  <tr><td>—</td><td>รันคู่ขนาน ทดสอบโปรแกรมกับฐานข้อมูลใหม่</td><td><span class="tag t-ok">ไม่กระทบ</span></td></tr>
+  <tr><td>10</td><td>วันสลับระบบ: หยุดเขียน → ย้ายรอบสุดท้าย → ตรวจ → เปลี่ยน connection</td><td><span class="tag t-bad">หยุดระบบ</span> ต้องนัดเวลา</td></tr>
+</table>
+
+<h3>สิ่งที่ต้องทราบก่อนตัดสินใจย้าย</h3>
+<div class="box warn"><b>โปรแกรมสำเร็จรูปบางตัวรองรับแค่ MSSQL</b>
+ถ้าฐานข้อมูลนี้เป็นของโปรแกรมที่ซื้อมา (เช่น โปรแกรมบัญชี โปรแกรมชั่ง) ให้ตรวจกับผู้ผลิตก่อนว่ารองรับ PostgreSQL หรือไม่ — ถ้าไม่รองรับ <b>ไม่ควรย้าย</b> แม้ข้อมูลจะย้ายได้ก็ตาม</div>
+<div class="box note"><b>ถ้าใช้ร่วมกับ Odoo</b>
+สร้างฐานข้อมูลใหม่แยกจากฐานข้อมูลของ Odoo (เซิร์ฟเวอร์เดียวกันได้) เพื่อไม่ให้การอัปเกรดหรือ restore Odoo กระทบข้อมูลนี้</div>
+</section>
+
+<!-- =============================== 2 =============================== -->
+<section>
+<h2>2. สำรวจฐานข้อมูลเดิม</h2>
+<p>รันใน SSMS บนฐานข้อมูล <code>SourceDB</code> — ทุกคำสั่ง <b>อ่านอย่างเดียว</b> บันทึกผลเก็บไว้ใช้เทียบในขั้นที่ 7</p>
+
+<h3>2.1 เวอร์ชัน ขนาด และ collation</h3>
+<pre>SELECT @@VERSION AS version,
+       DB_NAME() AS db,
+       DATABASEPROPERTYEX(DB_NAME(), 'Collation') AS collation_name;
+EXEC sp_spaceused;</pre>
+
+<h3>2.2 จำนวนแถวต่อตาราง (ค่าประมาณจาก metadata)</h3>
+<pre>SELECT s.name AS [schema], t.name AS [table], SUM(p.rows) AS [rows]
+FROM sys.tables t
+JOIN sys.schemas s    ON s.schema_id = t.schema_id
+JOIN sys.partitions p ON p.object_id = t.object_id AND p.index_id IN (0, 1)
+GROUP BY s.name, t.name
+ORDER BY [rows] DESC;</pre>
+
+<h3>2.3 Object ที่ต้องแปลงโค้ดเอง</h3>
+<pre>SELECT type_desc, COUNT(*) AS n
+FROM sys.objects
+WHERE type IN ('V','P','FN','IF','TF','TR')   <span class="c">-- view, procedure, function, trigger</span>
+GROUP BY type_desc;</pre>
+
+<h3>2.4 ชนิดข้อมูลที่ใช้</h3>
+<pre>SELECT DATA_TYPE, COUNT(*) AS n
+FROM INFORMATION_SCHEMA.COLUMNS
+GROUP BY DATA_TYPE
+ORDER BY n DESC;</pre>
+
+<h3>2.5 คุณสมบัติที่ต้องระวัง</h3>
+<pre><span class="c">-- คอลัมน์ IDENTITY (ต้องตั้ง sequence ใหม่หลังย้าย)</span>
+SELECT OBJECT_NAME(object_id) AS [table], name AS [column]
+FROM sys.identity_columns;
+
+<span class="c">-- คอลัมน์คำนวณ (computed column)</span>
+SELECT OBJECT_NAME(object_id) AS [table], name, definition
+FROM sys.computed_columns;
+
+<span class="c">-- การอ้างอิงข้ามฐานข้อมูล / linked server ในโค้ด</span>
+SELECT OBJECT_NAME(object_id) AS obj
+FROM sys.sql_modules
+WHERE definition LIKE '%..%' OR definition LIKE '%OPENQUERY%';</pre>
+
+<h3>ประเมินงานจากผลสำรวจ</h3>
+<table>
+  <tr><th style="width:38%">ผลสำรวจ</th><th>ความหมาย</th></tr>
+  <tr><td>มีแต่ตาราง ไม่มี procedure / trigger</td><td>ง่าย — ใช้เครื่องมือย้ายได้เกือบทั้งหมด</td></tr>
+  <tr><td>มี view / function ไม่กี่ตัว</td><td>ปานกลาง — แก้ syntax ทีละตัว</td></tr>
+  <tr><td>มี stored procedure / trigger จำนวนมาก</td><td>ยาก — ต้องเขียนใหม่เป็น PL/pgSQL และทดสอบทุกตัว เป็นงานที่ใช้เวลามากที่สุด</td></tr>
+  <tr><td>มี linked server / อ้างข้ามฐานข้อมูล</td><td>ต้องออกแบบใหม่ (เช่น postgres_fdw หรือรวมฐานข้อมูล)</td></tr>
+</table>
+</section>
+
+<!-- =============================== 3 =============================== -->
+<section>
+<h2>3. Backup และผู้ใช้สำหรับย้าย</h2>
+<h3>3.1 Backup ก่อนเริ่ม</h3>
+<pre>BACKUP DATABASE [SourceDB]
+TO DISK = N'D:\backup\SourceDB_before_migration.bak'
+WITH COPY_ONLY, CHECKSUM, STATS = 10;
+
+RESTORE VERIFYONLY FROM DISK = N'D:\backup\SourceDB_before_migration.bak';</pre>
+<div class="box note"><b>ทำไมต้อง COPY_ONLY</b>
+backup แบบ COPY_ONLY <b>ไม่ทำให้ลำดับ backup เดิมของระบบเสีย</b> (differential / log backup ที่ตั้งเวลาไว้ยังใช้ได้ตามปกติ) — ตรวจพื้นที่ดิสก์ปลายทางให้พอก่อนรัน</div>
+
+<h3>3.2 สร้างผู้ใช้อ่านอย่างเดียวสำหรับย้ายข้อมูล</h3>
+<pre>USE [master];
+CREATE LOGIN migrate_reader WITH PASSWORD = '<span class="p">ตั้งรหัสผ่านที่ปลอดภัย</span>';
+
+USE [SourceDB];
+CREATE USER migrate_reader FOR LOGIN migrate_reader;
+ALTER ROLE db_datareader ADD MEMBER migrate_reader;  <span class="c">-- อ่านข้อมูลได้ทุกตาราง</span>
+GRANT VIEW DEFINITION TO migrate_reader;             <span class="c">-- อ่านโครงสร้าง / โค้ด procedure</span></pre>
+<p>ผู้ใช้นี้ <b>เขียน แก้ หรือลบข้อมูลไม่ได้</b> — ถ้าตั้งค่าเครื่องมือผิด ก็ไม่สามารถทำให้ข้อมูลต้นทางเสียหาย</p>
+<div class="box warn"><b>SQL Server Authentication</b>
+ถ้าเซิร์ฟเวอร์ตั้งเป็น Windows Authentication อย่างเดียว ต้องเปิด Mixed Mode ก่อน ซึ่ง <b>ต้อง restart service SQL Server</b> — ให้นัดเวลา หรือใช้ Windows Authentication กับเครื่องมือที่รองรับแทน (เช่น DBeaver บน Windows)</div>
+
+<h3>3.3 สิ่งที่ต้องเปิดทางเครือข่าย</h3>
+<ul>
+  <li>เครื่องที่รันเครื่องมือย้าย → MSSQL พอร์ต <b>1433</b> (หรือพอร์ตที่ตั้งไว้)</li>
+  <li>เครื่องที่รันเครื่องมือย้าย → PostgreSQL พอร์ต <b>5432</b></li>
+</ul>
+</section>
+
+<!-- =============================== 4 =============================== -->
+<section>
+<h2>4. ติดตั้ง PostgreSQL</h2>
+<h3>ทางเลือก A: Docker (แนะนำสำหรับเซิร์ฟเวอร์ Ubuntu ที่มี Docker อยู่แล้ว)</h3>
+<pre>docker volume create pgdata
+docker run -d --name pg16 --restart unless-stopped \
+  -e POSTGRES_PASSWORD='<span class="p">รหัสผ่าน admin</span>' \
+  -v pgdata:/var/lib/postgresql/data \
+  -p 5433:5432 \
+  postgres:16</pre>
+<div class="box warn"><b>ระวังพอร์ตชนกับ PostgreSQL ที่มีอยู่</b>
+ถ้าเครื่องนั้นมี PostgreSQL ของ Odoo ใช้พอร์ต 5432 อยู่แล้ว ให้ map เป็นพอร์ตอื่น เช่น <code>5433:5432</code> ตามตัวอย่าง — ตรวจก่อนด้วย <code>ss -ltnp | grep 543</code></div>
+
+<h3>ทางเลือก B: ติดตั้งบน Ubuntu โดยตรง</h3>
+<pre>sudo apt update
+sudo apt install -y postgresql
+sudo systemctl status postgresql</pre>
+
+<h3>สร้างฐานข้อมูลปลายทาง (รองรับภาษาไทย)</h3>
+<pre>CREATE DATABASE targetdb
+  ENCODING 'UTF8'
+  TEMPLATE template0
+  LOCALE_PROVIDER icu
+  ICU_LOCALE 'th-TH';</pre>
+<p><code>LOCALE_PROVIDER icu</code> ใช้ได้ตั้งแต่ PostgreSQL 15 — ทำให้เรียงลำดับภาษาไทยได้ถูกต้อง (คล้าย collation <code>Thai_CI_AS</code> ของ MSSQL ในเรื่องการเรียง แต่ <b>ยังแยกตัวพิมพ์เล็ก/ใหญ่</b> ดูหัวข้อ 8)<br>
+ถ้าเป็น PostgreSQL 14 ให้ใช้ <code>ENCODING 'UTF8'</code> อย่างเดียว แล้วกำหนด <code>COLLATE "th-TH-x-icu"</code> เฉพาะคอลัมน์หรือคำสั่งที่ต้องเรียงภาษาไทย</p>
+
+<h3>ผู้ใช้สำหรับโปรแกรม (แยกจาก admin)</h3>
+<pre>CREATE ROLE app_user LOGIN PASSWORD '<span class="p">รหัสผ่าน</span>';
+GRANT CONNECT ON DATABASE targetdb TO app_user;
+<span class="c">-- หลังย้ายข้อมูลเสร็จ (เชื่อมต่อ targetdb):</span>
+GRANT USAGE ON SCHEMA public TO app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO app_user;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO app_user;</pre>
+</section>
+
+<!-- =============================== 5 =============================== -->
+<section>
+<h2>5. แปลงโครงสร้างตาราง</h2>
+<h3>ตารางแปลงชนิดข้อมูล</h3>
+<table class="compact">
+  <tr><th style="width:34%">MSSQL</th><th style="width:34%">PostgreSQL</th><th>หมายเหตุ</th></tr>
+  <tr><td class="k">int / bigint IDENTITY(1,1)</td><td class="k">integer / bigint GENERATED BY DEFAULT AS IDENTITY</td><td>ใช้ BY DEFAULT เพื่อให้ใส่ id เดิมได้ตอนย้าย</td></tr>
+  <tr><td class="k">bit</td><td class="k">boolean</td><td>ค่า 1/0 → true/false — แก้ SQL ที่เขียน <code>= 1</code></td></tr>
+  <tr><td class="k">tinyint</td><td class="k">smallint</td><td>PostgreSQL ไม่มี tinyint</td></tr>
+  <tr><td class="k">decimal(p,s), numeric</td><td class="k">numeric(p,s)</td><td>เก็บค่าน้ำหนัก / เงิน ใช้ชนิดนี้</td></tr>
+  <tr><td class="k">money, smallmoney</td><td class="k">numeric(19,4), numeric(10,4)</td><td>ไม่แนะนำชนิด money ของ PostgreSQL</td></tr>
+  <tr><td class="k">float / real</td><td class="k">double precision / real</td><td></td></tr>
+  <tr><td class="k">datetime, datetime2</td><td class="k">timestamp</td><td>ไม่มี time zone เหมือนเดิม — <b>ดูข้อควรระวังด้านล่าง</b></td></tr>
+  <tr><td class="k">smalldatetime</td><td class="k">timestamp(0)</td><td></td></tr>
+  <tr><td class="k">datetimeoffset</td><td class="k">timestamptz</td><td></td></tr>
+  <tr><td class="k">char(n), nchar(n)</td><td class="k">char(n)</td><td>พิจารณาใช้ varchar / text แทน</td></tr>
+  <tr><td class="k">varchar(n), nvarchar(n)</td><td class="k">varchar(n)</td><td>UTF-8 เก็บภาษาไทยได้ทั้งหมด ไม่ต้องมี N</td></tr>
+  <tr><td class="k">varchar(max), nvarchar(max), text, ntext</td><td class="k">text</td><td></td></tr>
+  <tr><td class="k">uniqueidentifier</td><td class="k">uuid</td><td>NEWID() → gen_random_uuid()</td></tr>
+  <tr><td class="k">varbinary, image</td><td class="k">bytea</td><td></td></tr>
+  <tr><td class="k">rowversion / timestamp</td><td class="k">(ไม่มีโดยตรง)</td><td>ใช้ trigger อัปเดตคอลัมน์ หรือ xmin</td></tr>
+</table>
+<div class="box danger"><b>datetime → timestamp หรือ timestamptz?</b>
+datetime ของ MSSQL ไม่เก็บ time zone ถ้าแปลงเป็น <code>timestamptz</code> ระบบจะตีความตาม time zone ของ session และ <b>เวลาอาจเลื่อน 7 ชั่วโมง</b> — ให้แปลงเป็น <code>timestamp</code> ก่อน แล้วตรวจเวลาตัวอย่างหลายแถวให้ตรงกับต้นทาง (เครื่องมือบางตัวแปลงเป็น timestamptz ให้อัตโนมัติ ต้องตรวจ)</div>
+
+<h3>ตัวอย่างการแปลง CREATE TABLE</h3>
+<div class="two">
+<div><pre><span class="c">-- MSSQL</span>
+CREATE TABLE dbo.Weights (
+  Id        INT IDENTITY(1,1) PRIMARY KEY,
+  ScaleCode NVARCHAR(20) NOT NULL,
+  Weight    DECIMAL(14,3) NOT NULL,
+  IsStable  BIT NOT NULL DEFAULT 0,
+  Note      NVARCHAR(MAX) NULL,
+  CreatedAt DATETIME NOT NULL
+            DEFAULT GETDATE()
+);</pre></div>
+<div><pre><span class="c">-- PostgreSQL</span>
+CREATE TABLE weights (
+  id         integer GENERATED BY DEFAULT
+             AS IDENTITY PRIMARY KEY,
+  scale_code varchar(20) NOT NULL,
+  weight     numeric(14,3) NOT NULL,
+  is_stable  boolean NOT NULL DEFAULT false,
+  note       text,
+  created_at timestamp NOT NULL
+             DEFAULT now()
+);</pre></div>
+</div>
+</section>
+
+<!-- =============================== 6 =============================== -->
+<section>
+<h2>6. ย้ายข้อมูล</h2>
+<table>
+  <tr><th style="width:24%">วิธี</th><th>ข้อดี</th><th>ข้อควรระวัง</th></tr>
+  <tr><td><b>pgloader</b></td><td>คำสั่งเดียวย้ายทั้งโครงสร้างและข้อมูล แปลงชนิดให้อัตโนมัติ สร้าง index / FK ให้</td><td>เชื่อมต่อผ่าน FreeTDS — บางเวอร์ชันมีปัญหาเชื่อมต่อ SQL Server รุ่นใหม่ (TLS) ต้องทดสอบก่อน · ไม่แปลง procedure / trigger</td></tr>
+  <tr><td><b>DBeaver</b><br>(Data Transfer)</td><td>มี GUI เลือกตารางได้ ใช้ Windows Authentication ได้</td><td>เหมาะกับฐานข้อมูลเล็กถึงกลาง ต้องสร้างตารางปลายทางเองหรือให้ DBeaver สร้าง (ควรตรวจชนิดข้อมูล)</td></tr>
+  <tr><td><b>bcp + COPY</b></td><td>เร็ว ควบคุมเองได้ทุกขั้น เหมาะกับตารางใหญ่มาก</td><td>bcp ไม่ใส่เครื่องหมายคำพูดรอบข้อความ — ข้อมูลที่มีตัวคั่น ขึ้นบรรทัดใหม่ หรือ backslash จะทำให้ไฟล์เพี้ยน</td></tr>
+</table>
+
+<h3>6.1 pgloader</h3>
+<pre><span class="c"># ติดตั้ง (Ubuntu)</span>
+sudo apt install -y pgloader</pre>
+<p>สร้างไฟล์ <code>migrate.load</code>:</p>
+<pre>LOAD DATABASE
+  FROM mssql://migrate_reader:<span class="p">รหัสผ่าน</span>@mssql-host/SourceDB
+  INTO postgresql://postgres:<span class="p">รหัสผ่าน</span>@pg-host:5433/targetdb
+
+WITH include drop, create tables, create indexes, foreign keys,
+     reset sequences, downcase identifiers
+
+CAST type datetime  to timestamp drop typemod,
+     type datetime2 to timestamp drop typemod
+
+ALTER SCHEMA 'dbo' RENAME TO 'public';</pre>
+<pre>pgloader migrate.load</pre>
+<div class="box danger"><b>include drop = ลบตารางปลายทางที่ชื่อซ้ำก่อนสร้างใหม่</b>
+ใช้ได้กับฐานข้อมูลปลายทาง <b>ใหม่ที่ว่างเท่านั้น</b> — ตรวจ URL ปลายทางให้แน่ใจว่าไม่ใช่ฐานข้อมูลที่ใช้งานอยู่ (เช่น ฐานข้อมูล Odoo)</div>
+<p>รหัสผ่านที่มีอักขระพิเศษ (<code>@ : / #</code>) ต้องเข้ารหัสแบบ URL เช่น <code>@</code> → <code>%40</code> · ดูสรุปท้ายผลการรัน: <b>errors</b> ต้องเป็น 0 และ <b>rows</b> ต้องตรงกับผลสำรวจขั้นที่ 2</p>
+
+<h3>6.2 bcp + COPY (ตารางใหญ่)</h3>
+<pre><span class="c">:: Windows — ส่งออกทีละตาราง (-w = Unicode UTF-16, -t = ตัวคั่น)</span>
+bcp "SELECT Id, ScaleCode, Weight, IsStable, Note, CreatedAt FROM SourceDB.dbo.Weights"
+    queryout weights.tsv -w -t "\t" -S mssql-host -U migrate_reader -P <span class="p">รหัสผ่าน</span></pre>
+<pre><span class="c"># แปลงเป็น UTF-8 แล้วนำเข้า (ตารางปลายทางต้องสร้างไว้แล้ว)</span>
+iconv -f UTF-16LE -t UTF-8 weights.tsv | tr -d '\r' &gt; weights.utf8.tsv
+psql -h pg-host -p 5433 -U postgres -d targetdb -c \
+  "\copy weights(id, scale_code, weight, is_stable, note, created_at) FROM 'weights.utf8.tsv'"</pre>
+<p>ไฟล์อาจมี BOM ที่ต้นไฟล์ · ค่า bit ออกมาเป็น 1/0 ซึ่ง PostgreSQL รับเป็น boolean ได้ — <b>ทดสอบกับข้อมูลจริงก่อนเสมอ</b></p>
+
+<h3>6.3 หลังนำเข้า: ตั้ง sequence ให้ต่อจากค่าเดิม และอัปเดตสถิติ</h3>
+<pre>SELECT setval(pg_get_serial_sequence('weights', 'id'),
+              COALESCE((SELECT MAX(id) FROM weights), 1));   <span class="c">-- ทำทุกตารางที่มี identity (pgloader ทำให้แล้ว)</span>
+VACUUM (ANALYZE);
+<span class="c">-- ถ้าลืมตั้ง sequence: INSERT แรกในระบบใหม่จะ error "duplicate key value violates unique constraint"</span></pre>
+</section>
+
+<!-- =============================== 7 =============================== -->
+<section class="cont">
+<h2>7. ตรวจสอบความครบถ้วน</h2>
+<h3>7.1 จำนวนแถวทุกตาราง (นับจริง)</h3>
+<div class="two">
+<div><pre><span class="c">-- MSSQL: สร้างคำสั่งนับทุกตาราง
+-- แล้วคัดลอกผลไปรัน</span>
+SELECT 'SELECT ''' + s.name + '.' + t.name
+     + ''' AS tbl, COUNT_BIG(*) AS n FROM '
+     + QUOTENAME(s.name) + '.'
+     + QUOTENAME(t.name) + ' UNION ALL'
+FROM sys.tables t
+JOIN sys.schemas s
+  ON s.schema_id = t.schema_id
+ORDER BY s.name, t.name;</pre></div>
+<div><pre><span class="c">-- PostgreSQL: นับทุกตารางในคำสั่งเดียว</span>
+SELECT table_name,
+  (xpath('/row/n/text()',
+    query_to_xml(format(
+      'SELECT count(*) AS n FROM %I.%I',
+      table_schema, table_name),
+    false, true, '')))[1]::text::bigint
+  AS n
+FROM information_schema.tables
+WHERE table_schema = 'public'
+  AND table_type = 'BASE TABLE'
+ORDER BY table_name;</pre></div>
+</div>
+<p>คำสั่งฝั่ง MSSQL จะได้ข้อความหลายบรรทัด — ลบ <code>UNION ALL</code> ในบรรทัดสุดท้ายแล้วรัน</p>
+
+<h3>7.2 ผลรวมและช่วงข้อมูล (ทำทุกตารางสำคัญ)</h3>
+<div class="two">
+<div><pre><span class="c">-- MSSQL</span>
+SELECT COUNT_BIG(*)        AS n,
+       SUM(Weight)         AS sum_w,
+       MIN(CreatedAt)      AS first_at,
+       MAX(CreatedAt)      AS last_at,
+       SUM(LEN(Note))      AS note_chars
+FROM dbo.Weights;</pre></div>
+<div><pre><span class="c">-- PostgreSQL</span>
+SELECT count(*)            AS n,
+       sum(weight)         AS sum_w,
+       min(created_at)     AS first_at,
+       max(created_at)     AS last_at,
+       sum(length(note))   AS note_chars
+FROM weights;</pre></div>
+</div>
+<p>ทุกค่าต้องตรงกัน — <code>note_chars</code> ช่วยจับปัญหาภาษาไทยหรือข้อความถูกตัด (<code>LEN</code> ของ MSSQL ไม่นับช่องว่างท้ายข้อความ ถ้าต่างกันเล็กน้อยให้ตรวจเรื่องนี้)</p>
+
+<h3>7.3 ตรวจด้วยตา</h3>
+<ul>
+  <li>เปิดดู 10–20 แถวที่มี <b>ภาษาไทย</b> — ต้องไม่เป็น <code>????</code> หรืออักขระเพี้ยน</li>
+  <li>เทียบ <b>วันเวลา</b> แถวเดียวกันทั้งสองฝั่ง — ต้องไม่เลื่อน (โดยเฉพาะ 7 ชั่วโมง)</li>
+  <li>เทียบ <b>ทศนิยม</b> ค่าน้ำหนัก / จำนวนเงิน — จำนวนตำแหน่งต้องเท่าเดิม</li>
+  <li>ค่า <b>NULL</b> และข้อความว่าง (<code>''</code>) ต้องยังแยกกันเหมือนเดิม</li>
+</ul>
+<div class="box ok"><b>เกณฑ์ผ่าน</b>จำนวนแถว ผลรวม และช่วงวันที่ตรงกันทุกตาราง · ภาษาไทยและเวลาถูกต้อง · pgloader errors = 0</div>
+</section>
+
+<!-- =============================== 8 =============================== -->
+<section>
+<h2>8. แก้ SQL และโปรแกรม</h2>
+<h3>8.1 ตารางเทียบคำสั่ง</h3>
+<table>
+  <tr><th style="width:42%">MSSQL (T-SQL)</th><th>PostgreSQL</th></tr>
+  <tr><td class="k">SELECT TOP 10 * FROM t</td><td class="k">SELECT * FROM t LIMIT 10</td></tr>
+  <tr><td class="k">OFFSET 20 ROWS FETCH NEXT 10 ROWS ONLY</td><td class="k">LIMIT 10 OFFSET 20</td></tr>
+  <tr><td class="k">ISNULL(a, b)</td><td class="k">COALESCE(a, b)</td></tr>
+  <tr><td class="k">GETDATE() / SYSDATETIME()</td><td class="k">now() / localtimestamp</td></tr>
+  <tr><td class="k">LEN(s)</td><td class="k">length(s)</td></tr>
+  <tr><td class="k">'a' + 'b'</td><td class="k">'a' || 'b'   หรือ concat('a','b')</td></tr>
+  <tr><td class="k">[Column Name]</td><td class="k">"column_name"</td></tr>
+  <tr><td class="k">DATEADD(day, 7, d)</td><td class="k">d + interval '7 days'</td></tr>
+  <tr><td class="k">DATEDIFF(day, a, b)</td><td class="k">b::date - a::date</td></tr>
+  <tr><td class="k">CONVERT(varchar, d, 103)</td><td class="k">to_char(d, 'DD/MM/YYYY')</td></tr>
+  <tr><td class="k">CAST(x AS NVARCHAR)</td><td class="k">x::text</td></tr>
+  <tr><td class="k">IIF(c, a, b)</td><td class="k">CASE WHEN c THEN a ELSE b END</td></tr>
+  <tr><td class="k">NEWID()</td><td class="k">gen_random_uuid()</td></tr>
+  <tr><td class="k">SCOPE_IDENTITY()</td><td class="k">INSERT ... RETURNING id</td></tr>
+  <tr><td class="k">MERGE / IF EXISTS UPDATE ELSE INSERT</td><td class="k">INSERT ... ON CONFLICT (key) DO UPDATE SET ...</td></tr>
+  <tr><td class="k">WHERE IsActive = 1</td><td class="k">WHERE is_active   (หรือ = true)</td></tr>
+  <tr><td class="k">SELECT ... INTO #temp</td><td class="k">CREATE TEMP TABLE temp AS SELECT ...</td></tr>
+  <tr><td class="k">WITH (NOLOCK)</td><td class="k">ลบออก — PostgreSQL อ่านไม่ถูกล็อกโดยการเขียนอยู่แล้ว</td></tr>
+</table>
+
+<h3>8.2 จุดที่มักพลาด</h3>
+<div class="box danger"><b>การค้นหาแยกตัวพิมพ์เล็ก/ใหญ่</b>
+MSSQL ส่วนใหญ่ใช้ collation <code>_CI_</code> (ไม่สนตัวพิมพ์) แต่ PostgreSQL <b>สนตัวพิมพ์</b> — <code>WHERE code = 'abc'</code> จะหา <code>'ABC'</code> ไม่เจอ<br>
+แก้โดย: <code>WHERE lower(code) = lower('abc')</code> · ใช้ <code>ILIKE</code> แทน <code>LIKE</code> · หรือใช้ชนิด <code>citext</code> (<code>CREATE EXTENSION citext;</code>)</div>
+<ul>
+  <li><b>ช่องว่างท้ายข้อความ:</b> MSSQL ถือว่า <code>'abc' = 'abc '</code> เป็นจริง แต่ PostgreSQL (varchar/text) ถือว่าไม่เท่ากัน</li>
+  <li><b>ชื่อตาราง/คอลัมน์:</b> PostgreSQL แปลงชื่อที่ไม่อยู่ใน <code>"..."</code> เป็นตัวพิมพ์เล็ก — แนะนำเปลี่ยนเป็น <code>scale_code</code> แบบตัวเล็กทั้งหมดตอนย้าย แทนการเขียน <code>"ScaleCode"</code> ทุกที่</li>
+  <li><b>ข้อความว่างกับ NULL:</b> <code>'' + NULL</code> ใน MSSQL = NULL · <code>concat('', NULL)</code> ใน PostgreSQL = <code>''</code></li>
+</ul>
+
+<h3>8.3 PHP: เปลี่ยนไดรเวอร์</h3>
+<pre><span class="c">// เดิม (Microsoft sqlsrv)</span>
+$pdo = new PDO("sqlsrv:Server=mssql-host;Database=SourceDB", $user, $pass);
+<span class="c">// ใหม่ (PostgreSQL) — ติดตั้ง: sudo apt install php-pgsql</span>
+$pdo = new PDO("pgsql:host=pg-host;port=5433;dbname=targetdb", $user, $pass, [
+    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+]);
+
+<span class="c">// prepared statement ใช้เหมือนเดิม — แก้เฉพาะ SQL ข้างใน</span>
+$stmt = $pdo-&gt;prepare("INSERT INTO weights (scale_code, weight) VALUES (?, ?) RETURNING id");
+$stmt-&gt;execute([$code, $weight]);
+$newId = $stmt-&gt;fetchColumn();   <span class="c">// แทน SCOPE_IDENTITY() / lastInsertId()</span>
+<span class="c">// ภาษาอื่น: Python → psycopg · Node.js → pg · .NET → Npgsql</span></pre>
+</section>
+
+<!-- =============================== 9 =============================== -->
+<section class="cont">
+<h2>9. Stored Procedure / Function / Trigger</h2>
+<p>เครื่องมือย้ายข้อมูล <b>ไม่แปลงโค้ดเหล่านี้</b> ต้องเขียนใหม่เป็น PL/pgSQL แล้ว<b>ทดสอบทุกตัวด้วยข้อมูลจริง</b> — เรียกของเดิมและของใหม่ด้วยค่าเดียวกัน แล้วเทียบผล</p>
+
+<h3>9.1 ดึงโค้ดเดิมออกมาทั้งหมด</h3>
+<pre>SELECT OBJECT_SCHEMA_NAME(object_id) AS [schema],
+       OBJECT_NAME(object_id)        AS [name],
+       definition
+FROM sys.sql_modules
+ORDER BY [schema], [name];</pre>
+
+<h3>9.2 ตัวอย่างแปลง Stored Procedure</h3>
+<div class="two">
+<div><pre><span class="c">-- MSSQL</span>
+CREATE PROCEDURE dbo.AddWeight
+  @ScaleCode NVARCHAR(20),
+  @Weight    DECIMAL(14,3),
+  @NewId     INT OUTPUT
+AS
+BEGIN
+  SET NOCOUNT ON;
+  INSERT INTO dbo.Weights
+    (ScaleCode, Weight, CreatedAt)
+  VALUES
+    (@ScaleCode, @Weight, GETDATE());
+  SET @NewId = SCOPE_IDENTITY();
+END</pre></div>
+<div><pre><span class="c">-- PostgreSQL</span>
+CREATE OR REPLACE FUNCTION add_weight(
+  p_scale_code varchar,
+  p_weight     numeric
+) RETURNS integer
+LANGUAGE plpgsql AS $$
+DECLARE
+  v_id integer;
+BEGIN
+  INSERT INTO weights
+    (scale_code, weight, created_at)
+  VALUES
+    (p_scale_code, p_weight, now())
+  RETURNING id INTO v_id;
+  RETURN v_id;
+END $$;
+
+<span class="c">-- เรียกใช้</span>
+SELECT add_weight('SCALE-01', 12.345);</pre></div>
+</div>
+
+<h3>9.3 ความแตกต่างของ Trigger</h3>
+<table>
+  <tr><th style="width:50%">MSSQL</th><th>PostgreSQL</th></tr>
+  <tr><td>ทำงาน <b>ครั้งเดียวต่อคำสั่ง</b> ใช้ตาราง <code>inserted</code> / <code>deleted</code></td><td>ปกติทำงาน <b>ทีละแถว</b> (<code>FOR EACH ROW</code>) ใช้ <code>NEW</code> / <code>OLD</code></td></tr>
+  <tr><td>เขียนโค้ดใน trigger โดยตรง</td><td>สร้าง <b>function</b> ก่อน แล้วผูกด้วย <code>CREATE TRIGGER ... EXECUTE FUNCTION</code></td></tr>
+  <tr><td><code>AFTER INSERT, UPDATE</code></td><td><code>AFTER INSERT OR UPDATE</code></td></tr>
+</table>
+<pre><span class="c">-- ตัวอย่าง: อัปเดต updated_at อัตโนมัติ</span>
+CREATE OR REPLACE FUNCTION set_updated_at() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  NEW.updated_at := now();
+  RETURN NEW;
+END $$;
+
+CREATE TRIGGER trg_weights_updated
+BEFORE UPDATE ON weights
+FOR EACH ROW EXECUTE FUNCTION set_updated_at();</pre>
+</section>
+
+<!-- =============================== 10 =============================== -->
+<section class="cont">
+<h2>10. วันสลับระบบ และแผนถอยกลับ</h2>
+<div class="box note"><b>ก่อนถึงวันจริง</b>ซ้อมขั้นตอนทั้งหมดอย่างน้อย 1 รอบกับข้อมูลล่าสุด และจดเวลาที่ใช้ เพื่อกำหนดช่วงหยุดระบบได้แม่นยำ · แจ้งผู้ใช้ล่วงหน้า</div>
+
+<h3>ลำดับขั้นในวันสลับระบบ</h3>
+<div class="step"><div class="n">1</div><div class="b"><b>หยุดการเขียนข้อมูล</b> — ปิดโปรแกรมที่บันทึกข้อมูลลง MSSQL ทุกตัว (รวม service / Task Scheduler)</div></div>
+<div class="step"><div class="n">2</div><div class="b"><b>Backup รอบสุดท้าย</b> (COPY_ONLY ตามหัวข้อ 3.1)</div></div>
+<div class="step"><div class="n">3</div><div class="b"><b>ย้ายข้อมูลรอบสุดท้าย</b> — ล้างฐานข้อมูลปลายทางแล้วย้ายใหม่ทั้งหมดด้วยขั้นตอนที่ซ้อมไว้</div></div>
+<div class="step"><div class="n">4</div><div class="b"><b>ตรวจตามหัวข้อ 7</b> — ทุกค่าต้องตรง <b>ถ้าไม่ตรง ห้ามไปต่อ</b> ให้ใช้แผนถอยกลับ</div></div>
+<div class="step"><div class="n">5</div><div class="b"><b>ตั้ง sequence และสิทธิ์</b> (หัวข้อ 6.3, 4) แล้ว <code>VACUUM (ANALYZE);</code></div></div>
+<div class="step"><div class="n">6</div><div class="b"><b>เปลี่ยน connection</b> ของโปรแกรมทั้งหมดไปที่ PostgreSQL แล้วเปิดใช้งาน</div></div>
+<div class="step"><div class="n">7</div><div class="b"><b>ทดสอบใช้งานจริง</b> — บันทึก แก้ไข ค้นหา ออกรายงาน อย่างละ 1 ครั้ง</div></div>
+<div class="step"><div class="n">8</div><div class="b"><b>ตั้ง MSSQL เป็น read-only</b> เพื่อกันการเขียนผิดฐานข้อมูล
+<pre>ALTER DATABASE [SourceDB] SET READ_ONLY WITH ROLLBACK IMMEDIATE;</pre>
+<span style="font-size:9pt;color:var(--muted)">คำสั่งนี้ตัดการเชื่อมต่อที่ค้างอยู่ทันที — รันหลังปิดโปรแกรมเดิมทั้งหมดแล้วเท่านั้น</span></div></div>
+
+<h3>แผนถอยกลับ (Rollback)</h3>
+<table>
+  <tr><th style="width:34%">สถานการณ์</th><th>วิธีถอยกลับ</th></tr>
+  <tr><td>ตรวจผลไม่ผ่านในขั้นที่ 4</td><td>ยังไม่ได้เปลี่ยน connection — เปิดโปรแกรมเดิมกลับมาใช้ MSSQL ได้ทันที</td></tr>
+  <tr><td>พบปัญหาหลังเปิดใช้ระบบใหม่ไม่นาน</td><td><code>ALTER DATABASE [SourceDB] SET READ_WRITE;</code> แล้วเปลี่ยน connection กลับ — <b>ข้อมูลที่บันทึกในระบบใหม่ระหว่างนั้นต้องนำกลับไปใส่ MSSQL เอง</b> จึงควรตัดสินใจถอยกลับให้เร็ว</td></tr>
+  <tr><td>ข้อมูลต้นทางเสียหาย (ไม่ควรเกิดเพราะใช้ผู้ใช้อ่านอย่างเดียว)</td><td>Restore จาก backup ในขั้นที่ 2</td></tr>
+</table>
+
+<h3>หลังสลับระบบ</h3>
+<ul>
+  <li>ตั้ง <b>backup PostgreSQL</b> อัตโนมัติทันที เช่น <code>pg_dump -Fc targetdb &gt; targetdb_YYYYMMDD.dump</code> ทุกคืน และทดสอบ restore</li>
+  <li>เก็บ MSSQL แบบ read-only ไว้ระยะหนึ่ง (เช่น 1–3 เดือน) ก่อนปลดระวาง</li>
+  <li>ติดตาม log ของ PostgreSQL และ query ที่ช้า ในสัปดาห์แรก</li>
+</ul>
+</section>
+
+<!-- =============================== 11 =============================== -->
+<section>
+<h2>11. การแก้ปัญหา</h2>
+<table>
+  <tr><th style="width:34%">อาการ / ข้อความ</th><th style="width:30%">สาเหตุที่เป็นไปได้</th><th>วิธีแก้</th></tr>
+  <tr><td>pgloader เชื่อมต่อ MSSQL ไม่ได้</td><td>FreeTDS / TLS ไม่เข้ากับ SQL Server รุ่นใหม่, Windows Auth อย่างเดียว</td><td>ทดสอบด้วย <code>tsql -H mssql-host -p 1433 -U migrate_reader</code> · ใช้ DBeaver หรือ bcp แทน</td></tr>
+  <tr><td>Login failed for user</td><td>รหัสผ่านผิด / ไม่ได้เปิด SQL Authentication</td><td>ตรวจรหัสผ่าน · ดูหัวข้อ 3.2</td></tr>
+  <tr><td>ภาษาไทยเป็น <code>????</code></td><td>ต้นทางเป็น varchar (ไม่ใช่ nvarchar) ที่ใช้ code page 874 หรือส่งออกผิด encoding</td><td>ระบุ encoding ต้นทางให้ถูก (TIS-620 / Windows-874) แล้วแปลงเป็น UTF-8 · ตรวจใน 7.3</td></tr>
+  <tr><td>เวลาเลื่อน 7 ชั่วโมง</td><td>แปลง datetime เป็น timestamptz</td><td>ใช้ <code>timestamp</code> (หัวข้อ 5) หรือ CAST ใน pgloader</td></tr>
+  <tr><td>duplicate key value violates unique constraint (ตอน INSERT ใหม่)</td><td>sequence ไม่ได้ตั้งต่อจากค่าเดิม</td><td>รัน <code>setval</code> ในหัวข้อ 6.3</td></tr>
+  <tr><td>column "ScaleCode" does not exist</td><td>ชื่อถูกแปลงเป็นตัวพิมพ์เล็ก</td><td>ใช้ <code>scale_code</code> หรือ <code>"ScaleCode"</code> ให้ตรงกับที่สร้าง</td></tr>
+  <tr><td>ค้นหาข้อมูลไม่เจอ ทั้งที่มีอยู่</td><td>ต่างกันที่ตัวพิมพ์เล็ก/ใหญ่ หรือช่องว่างท้าย</td><td>ใช้ <code>ILIKE</code> / <code>lower()</code> / <code>trim()</code> หรือ citext</td></tr>
+  <tr><td>operator does not exist: boolean = integer</td><td>SQL เดิมเขียน <code>= 1</code> กับคอลัมน์ bit</td><td>เปลี่ยนเป็น <code>= true</code> หรือใช้ชื่อคอลัมน์ตรง ๆ</td></tr>
+  <tr><td>function getdate() does not exist (หรือ isnull, len ...)</td><td>ใช้ฟังก์ชันของ T-SQL</td><td>แก้ตามตารางหัวข้อ 8.1</td></tr>
+  <tr><td>permission denied for table ...</td><td>ผู้ใช้โปรแกรมยังไม่ได้รับสิทธิ์ (ตารางสร้างหลัง GRANT)</td><td>รัน GRANT ในหัวข้อ 4 ซ้ำหลังสร้างตารางเสร็จ</td></tr>
+  <tr><td>จำนวนแถวไม่ตรงกัน</td><td>มีการเขียนข้อมูลระหว่างย้าย / ตารางบางตัวย้ายไม่สำเร็จ</td><td>ดู errors ของเครื่องมือ · ในวันจริงต้องหยุดการเขียนก่อนย้าย</td></tr>
+  <tr><td>Query ช้ากว่าเดิม</td><td>ยังไม่ได้ ANALYZE / ขาด index</td><td><code>VACUUM (ANALYZE);</code> · ใช้ <code>EXPLAIN ANALYZE</code> หา query ที่ต้องเพิ่ม index</td></tr>
+</table>
+</section>
+
+<!-- =============================== 12 =============================== -->
+<section>
+<h2>12. Checklist การย้ายฐานข้อมูล</h2>
+<table style="margin-bottom:10px">
+  <tr><td style="width:26%">ฐานข้อมูลต้นทาง</td><td></td><td style="width:22%">เวอร์ชัน SQL Server</td><td></td></tr>
+  <tr><td>ฐานข้อมูลปลายทาง</td><td></td><td>เวอร์ชัน PostgreSQL</td><td></td></tr>
+  <tr><td>โปรแกรมที่ใช้ฐานข้อมูล</td><td colspan="3"></td></tr>
+  <tr><td>วันสลับระบบ</td><td></td><td>ช่วงหยุดระบบ</td><td></td></tr>
+</table>
+<div class="two">
+<div>
+<h3 style="margin-top:4px">เตรียมการ</h3>
+<ul class="check">
+  <li>ยืนยันว่าโปรแกรมที่ใช้รองรับ PostgreSQL</li>
+  <li>บันทึกผลสำรวจหัวข้อ 2 ครบ</li>
+  <li>Backup COPY_ONLY และ VERIFYONLY ผ่าน</li>
+  <li>สร้าง migrate_reader (อ่านอย่างเดียว)</li>
+  <li>ติดตั้ง PostgreSQL และสร้าง targetdb (UTF8)</li>
+  <li>ย้ายรอบทดสอบสำเร็จ errors = 0</li>
+  <li>จำนวนแถวตรงทุกตาราง</li>
+  <li>ผลรวม / ช่วงวันที่ตรงทุกตารางสำคัญ</li>
+  <li>ภาษาไทย วันเวลา ทศนิยม ถูกต้อง</li>
+  <li>แก้ SQL ในโปรแกรมครบ</li>
+  <li>แปลง procedure / function / trigger ครบ และทดสอบผ่าน</li>
+  <li>รายงาน / Excel / Power BI เปลี่ยน connection แล้ว</li>
+  <li>ซ้อมวันจริง 1 รอบ จดเวลาที่ใช้</li>
+</ul>
+</div>
+<div>
+<h3 style="margin-top:4px">วันสลับระบบ</h3>
+<ul class="check">
+  <li>แจ้งผู้ใช้ล่วงหน้า</li>
+  <li>ปิดโปรแกรม / service ที่เขียน MSSQL ทั้งหมด</li>
+  <li>Backup รอบสุดท้าย</li>
+  <li>ย้ายข้อมูลรอบสุดท้าย</li>
+  <li>ตรวจหัวข้อ 7 ผ่านทั้งหมด</li>
+  <li>ตั้ง sequence / สิทธิ์ / VACUUM ANALYZE</li>
+  <li>เปลี่ยน connection และเปิดใช้งาน</li>
+  <li>ทดสอบ บันทึก / แก้ไข / ค้นหา / รายงาน</li>
+  <li>ตั้ง MSSQL เป็น READ_ONLY</li>
+</ul>
+<h3>หลังสลับระบบ</h3>
+<ul class="check">
+  <li>ตั้ง backup PostgreSQL อัตโนมัติ และทดสอบ restore</li>
+  <li>ติดตามสัปดาห์แรก ไม่มีปัญหาค้าง</li>
+  <li>กำหนดวันปลดระวาง MSSQL</li>
+</ul>
+</div>
+</div>
+<div class="sign">
+  <div><div class="line"></div>ผู้ดำเนินการ<br>วันที่ ........./........./.........</div>
+  <div><div class="line"></div>ผู้ตรวจสอบ / ผู้อนุมัติ<br>วันที่ ........./........./.........</div>
+</div>
+</section>
+
+</body>
+</html>
