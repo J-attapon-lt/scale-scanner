@@ -3,3 +3,7 @@ __pycache__/
 *.pyc
 *.json
 *.csv
+agent/config.ini
+*.sqlite3
+*.sqlite3-*
+*.log

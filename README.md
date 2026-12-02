@@ -10,6 +10,8 @@
 | A. หน้าเว็บ (Web Serial API) | `index.html` | ตรวจหน้างานทีละหัว ไม่ต้องติดตั้งอะไร |
 | B. Python (pyserial) | `tools/scale_scanner.py` | สแกนหลายพอร์ต, ได้ชื่อ COM + Serial Number ของชิป, บันทึก JSON/CSV |
 
+และ **[Scale Agent](agent/README.md)** (`agent/`) — อ่านค่าน้ำหนักแล้วบันทึกเข้า PostgreSQL เมื่อกดบันทึก
+
 ## A. หน้าเว็บ
 
 เปิดจาก GitHub Pages ของ repo นี้ด้วย **Chrome / Edge บนเดสก์ท็อป**

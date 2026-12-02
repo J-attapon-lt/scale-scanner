@@ -1,0 +1,23 @@
+# systemd unit สำหรับ Ubuntu — แก้ path / user ให้ตรงกับเครื่อง แล้ว:
+#   sudo cp scale-agent.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now scale-agent
+#   journalctl -u scale-agent -f
+[Unit]
+Description=Scale Agent (serial scale -> PostgreSQL)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=scale
+Group=dialout
+WorkingDirectory=/opt/scale-scanner/agent
+# รหัสผ่าน DB เก็บในไฟล์แยก สิทธิ์ 600:  PGPASSWORD=xxxx
+EnvironmentFile=-/etc/scale-agent.env
+ExecStart=/opt/scale-scanner/agent/.venv/bin/python scale_agent.py --config config.ini
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
