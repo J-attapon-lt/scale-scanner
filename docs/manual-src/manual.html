@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>คู่มือการติดตั้ง Scale Agent และ Scale Port Scanner</title>
+<style>
+@font-face { font-family: "Plex Thai"; font-weight: 400; src: url(ibm-plex-sans-thai-thai-400-normal.woff2) format("woff2"); unicode-range: U+0E00-0E7F, U+200C-200D, U+25CC; }
+@font-face { font-family: "Plex Thai"; font-weight: 600; src: url(ibm-plex-sans-thai-thai-600-normal.woff2) format("woff2"); unicode-range: U+0E00-0E7F, U+200C-200D, U+25CC; }
+@font-face { font-family: "Plex Thai"; font-weight: 700; src: url(ibm-plex-sans-thai-thai-700-normal.woff2) format("woff2"); unicode-range: U+0E00-0E7F, U+200C-200D, U+25CC; }
+@font-face { font-family: "Plex Thai"; font-weight: 400; src: url(ibm-plex-sans-thai-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Plex Thai"; font-weight: 600; src: url(ibm-plex-sans-thai-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Plex Thai"; font-weight: 700; src: url(ibm-plex-sans-thai-latin-700-normal.woff2) format("woff2"); }
+
+:root {
+  --ink: #1d2733; --muted: #5d6b7a; --line: #d8dee5; --soft: #f3f6f9;
+  --brand: #1b6e3a; --brand-soft: #e6f3ea; --blue: #1f5fa8; --blue-soft: #e8f0fa;
+  --warn: #9a6200; --warn-soft: #fff5e0; --bad: #b3261e; --bad-soft: #fdecea;
+}
+@page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+* { box-sizing: border-box; }
+html { font-size: 10.5pt; }
+body { margin: 0; font-family: "Plex Thai", sans-serif; color: var(--ink); line-height: 1.6; }
+code, pre, .mono { font-family: "JetBrains Mono", "DejaVu Sans Mono", "Plex Thai", monospace; }
+code { font-size: .88em; background: var(--soft); border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; }
+pre { font-size: 8.6pt; line-height: 1.5; background: #1f2630; color: #e8edf2; border-radius: 6px; padding: 9px 12px; margin: 6px 0 10px;
+      white-space: pre-wrap; word-break: break-all; break-inside: avoid; }
+pre .c { color: #8fa3b8; } pre .p { color: #7ee787; }
+h1, h3 { line-height: 1.3; break-after: avoid; }
+h2 { line-height: 1.3; break-inside: avoid; }
+h2 { font-size: 15pt; color: var(--brand); margin: 0 0 8px; padding-bottom: 5px; border-bottom: 2px solid var(--brand); }
+h3 { font-size: 11.5pt; margin: 14px 0 5px; color: var(--ink); }
+p { margin: 4px 0 8px; }
+ul, ol { margin: 4px 0 8px; padding-left: 20px; } li { margin: 2px 0; }
+section { break-before: page; padding-top: 0.1px; }
+section.cont { break-before: auto; margin-top: 18px; }
+table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 9.5pt; break-inside: auto; }
+th, td { border: 1px solid var(--line); padding: 4px 7px; text-align: left; vertical-align: top; }
+th { background: var(--soft); font-weight: 600; }
+tr { break-inside: avoid; }
+td.k { white-space: nowrap; font-family: "JetBrains Mono", monospace; font-size: 8.8pt; }
+.box { border-radius: 6px; padding: 8px 12px; margin: 8px 0 10px; border-left: 4px solid; break-inside: avoid; }
+.box b:first-child { display: block; margin-bottom: 2px; }
+.note { background: var(--blue-soft); border-color: var(--blue); }
+.warn { background: var(--warn-soft); border-color: var(--warn); }
+.danger { background: var(--bad-soft); border-color: var(--bad); }
+.ok { background: var(--brand-soft); border-color: var(--brand); }
+.step { display: flex; gap: 10px; margin: 10px 0; break-inside: avoid; }
+.step .n { flex: 0 0 26px; height: 26px; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 700;
+           display: flex; align-items: center; justify-content: center; font-size: 10pt; margin-top: 1px; }
+.step .b { flex: 1; min-width: 0; }
+.step .b > p:first-child { margin-top: 0; }
+.fig { text-align: center; margin: 8px 0 12px; break-inside: avoid; }
+.fig img { max-width: 100%; border: 1px solid var(--line); border-radius: 6px; }
+.fig .cap { font-size: 8.8pt; color: var(--muted); margin-top: 3px; }
+.tag { display: inline-block; font-size: 8.5pt; font-weight: 600; padding: 0 7px; border-radius: 9px; }
+.t-ok { background: #4caf50; color: #000; } .t-warn { background: #ffb300; color: #000; } .t-bad { background: #ef5350; color: #fff; } .t-mute { background: #cfd6dd; }
+
+/* ---------- cover ---------- */
+.cover { height: 257mm; display: flex; flex-direction: column; justify-content: space-between; break-after: page; }
+.cover .top { border-top: 8px solid var(--brand); padding-top: 26mm; }
+.cover .kicker { color: var(--brand); font-weight: 600; letter-spacing: .5px; font-size: 11pt; }
+.cover h1 { font-size: 30pt; margin: 6px 0 4px; }
+.cover .sub { font-size: 14pt; color: var(--muted); }
+.cover .icon { width: 92px; height: 92px; border-radius: 22px; background: var(--brand); color: #fff; font-size: 52px;
+               display: flex; align-items: center; justify-content: center; margin-bottom: 20px; }
+.cover .meta { border-top: 1px solid var(--line); padding-top: 10px; font-size: 9.5pt; color: var(--muted); }
+.cover .meta table { font-size: 9.5pt; } .cover .meta td { border: none; padding: 2px 0; }
+.cover .meta td:first-child { width: 120px; font-weight: 600; color: var(--ink); }
+
+/* ---------- architecture ---------- */
+.arch { display: flex; align-items: stretch; gap: 0; margin: 10px 0 6px; break-inside: avoid; }
+.arch .node { flex: 1; border: 1.5px solid var(--line); border-radius: 8px; padding: 8px; text-align: center; background: #fff; }
+.arch .node .t { font-weight: 700; font-size: 10pt; }
+.arch .node .d { font-size: 8.4pt; color: var(--muted); line-height: 1.45; }
+.arch .node.main { border-color: var(--brand); background: var(--brand-soft); }
+.arch .arrow { flex: 0 0 34px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--muted); font-size: 7.5pt; text-align: center; line-height: 1.2; }
+.arch .arrow span { font-size: 16pt; color: var(--brand); line-height: 1; }
+
+.toc { columns: 2; column-gap: 24px; font-size: 10pt; margin-top: 6px; }
+.toc div { break-inside: avoid; padding: 2px 0; border-bottom: 1px dotted var(--line); }
+.toc b { color: var(--brand); display: inline-block; width: 22px; }
+
+.check { list-style: none; padding-left: 0; }
+.check li { padding: 4px 0 4px 26px; position: relative; border-bottom: 1px dotted var(--line); }
+.check li::before { content: ""; position: absolute; left: 2px; top: 7px; width: 13px; height: 13px; border: 1.5px solid var(--ink); border-radius: 2px; }
+.sign { display: flex; gap: 30px; margin-top: 26px; }
+.sign div { flex: 1; text-align: center; font-size: 9.5pt; }
+.sign .line { border-bottom: 1px solid var(--ink); height: 30px; margin-bottom: 4px; }
+.two { display: flex; gap: 14px; } .two > div { flex: 1; min-width: 0; }
+</style>
+</head>
+<body>
+
+<!-- =============================== COVER =============================== -->
+<div class="cover">
+  <div class="top">
+    <div class="icon">⚖</div>
+    <div class="kicker">คู่มือการติดตั้งและใช้งาน</div>
+    <h1>Scale Agent<br>&amp; Scale Port Scanner</h1>
+    <div class="sub">ระบบอ่านค่าน้ำหนักจากหัวอ่านเครื่องชั่งผ่าน Serial<br>และบันทึกเข้า PostgreSQL</div>
+  </div>
+  <div>
+    <div style="font-weight:600;margin-bottom:4px">เนื้อหา</div>
+    <div class="toc">
+      <div><b>1</b>ภาพรวมระบบ</div>
+      <div><b>2</b>สิ่งที่ต้องเตรียม</div>
+      <div><b>3</b>หาค่าพอร์ตด้วย Scale Port Scanner</div>
+      <div><b>4</b>เตรียมฐานข้อมูล PostgreSQL</div>
+      <div><b>5</b>ติดตั้ง Scale Agent</div>
+      <div><b>6</b>ตั้งค่า config.ini</div>
+      <div><b>7</b>ตรวจสอบก่อนใช้งาน (--check)</div>
+      <div><b>8</b>การใช้งานประจำวัน</div>
+      <div><b>9</b>รันเป็น Service อัตโนมัติ</div>
+      <div><b>10</b>ตรวจข้อมูลในฐานข้อมูล</div>
+      <div><b>11</b>การแก้ปัญหา</div>
+      <div><b>12</b>Checklist การติดตั้ง</div>
+    </div>
+    <div class="meta" style="margin-top:16px">
+      <table>
+        <tr><td>Repository</td><td class="mono">github.com/J-attapon-lt/scale-scanner</td></tr>
+        <tr><td>Scale Port Scanner</td><td class="mono">j-attapon-lt.github.io/scale-scanner</td></tr>
+        <tr><td>ฉบับวันที่</td><td>2 ธันวาคม 2569</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- =============================== 1 =============================== -->
+<section style="break-before:auto">
+<h2>1. ภาพรวมระบบ</h2>
+<p>ระบบประกอบด้วย 2 ส่วน ใช้คู่กัน:</p>
+<table>
+  <tr><th style="width:28%">ส่วน</th><th>หน้าที่</th><th style="width:26%">ใช้เมื่อ</th></tr>
+  <tr><td><b>Scale Port Scanner</b><br><span style="font-size:8.8pt;color:var(--muted)">หน้าเว็บ / สคริปต์ Python</span></td>
+      <td>ตรวจหาค่า Serial ของหัวอ่าน (baudRate, dataBits, parity, stopBits) โดย <b>อ่านอย่างเดียว</b> ไม่ส่งข้อมูลไปที่อุปกรณ์</td>
+      <td>ติดตั้งเครื่องชั่งใหม่ หรือไม่ทราบค่าพอร์ต</td></tr>
+  <tr><td><b>Scale Agent</b><br><span style="font-size:8.8pt;color:var(--muted)">โปรแกรม Python</span></td>
+      <td>อ่านค่าน้ำหนักต่อเนื่อง แสดงบนหน้าเว็บในเครื่อง และบันทึกเข้า PostgreSQL <b>เมื่อผู้ใช้กดบันทึก</b></td>
+      <td>ใช้งานประจำวัน</td></tr>
+</table>
+
+<h3>การไหลของข้อมูล</h3>
+<div class="arch">
+  <div class="node"><div class="t">หัวอ่านเครื่องชั่ง</div><div class="d">ส่งค่าน้ำหนัก<br>ผ่าน RS-232 / USB</div></div>
+  <div class="arrow"><span>→</span>Serial</div>
+  <div class="node main"><div class="t">Scale Agent</div><div class="d">อ่าน · parse · ตรวจค่านิ่ง<br>หน้าเว็บ 127.0.0.1:8765</div></div>
+  <div class="arrow"><span>→</span>กดบันทึก</div>
+  <div class="node"><div class="t">คิวในเครื่อง</div><div class="d">SQLite<br>scale_queue.sqlite3</div></div>
+  <div class="arrow"><span>→</span>ส่งอัตโนมัติ</div>
+  <div class="node"><div class="t">PostgreSQL</div><div class="d">ตาราง<br>scale_readings</div></div>
+</div>
+
+<h3>คุณสมบัติสำคัญ</h3>
+<ul>
+  <li><b>ข้อมูลไม่หาย</b> — กดบันทึกแล้วเขียนลงคิวในเครื่องก่อน ถ้าฐานข้อมูลหรือเครือข่ายขัดข้อง จะส่งให้เองเมื่อกลับมาใช้ได้</li>
+  <li><b>ไม่บันทึกซ้ำ</b> — ทุกรายการมีรหัส <code>reading_uuid</code> ส่งซ้ำกี่ครั้งก็มีเพียงแถวเดียว</li>
+  <li><b>ไม่บันทึกค่าผิด</b> — ปฏิเสธเมื่อหัวอ่านไม่เชื่อมต่อ, ไม่มีข้อมูลใหม่, อ่านค่าน้ำหนักไม่ได้ หรือค่ายังไม่นิ่ง</li>
+  <li><b>ตรวจสอบย้อนหลังได้</b> — เก็บข้อความดิบจากหัวอ่าน (<code>raw_line</code>) ทุกครั้ง</li>
+  <li><b>ต่อใหม่อัตโนมัติ</b> — เมื่อสาย USB หลุดแล้วเสียบกลับ</li>
+  <li><b>สิทธิ์น้อยที่สุด</b> — ผู้ใช้ฐานข้อมูลของ Agent เพิ่มข้อมูลได้อย่างเดียว ลบ/แก้/อ่านค่าน้ำหนักไม่ได้</li>
+</ul>
+
+<h3>ไฟล์ใน Repository</h3>
+<table>
+  <tr><th style="width:38%">ไฟล์</th><th>รายละเอียด</th></tr>
+  <tr><td class="k">index.html</td><td>Scale Port Scanner แบบหน้าเว็บ (เผยแพร่บน GitHub Pages)</td></tr>
+  <tr><td class="k">tools/scale_scanner.py</td><td>Scale Port Scanner แบบ Python — สแกนหลายพอร์ต บันทึก JSON/CSV</td></tr>
+  <tr><td class="k">agent/scale_agent.py</td><td>โปรแกรม Scale Agent</td></tr>
+  <tr><td class="k">agent/schema.sql</td><td>คำสั่งสร้างตาราง <code>scale_readings</code> และผู้ใช้สิทธิ์น้อยที่สุด</td></tr>
+  <tr><td class="k">agent/config.example.ini</td><td>ตัวอย่างไฟล์ตั้งค่า</td></tr>
+  <tr><td class="k">agent/setup_env.bat / .sh</td><td>สคริปต์สร้าง Python virtual environment (Windows / Ubuntu)</td></tr>
+  <tr><td class="k">agent/scale-agent.service</td><td>ไฟล์ systemd สำหรับรันเป็น service บน Ubuntu</td></tr>
+</table>
+</section>
+
+<!-- =============================== 2 =============================== -->
+<section>
+<h2>2. สิ่งที่ต้องเตรียม</h2>
+<div class="two">
+<div>
+<h3>เครื่องที่ต่อหัวอ่าน (เครื่องหน้างาน)</h3>
+<ul>
+  <li>Windows 10/11 หรือ Ubuntu 20.04 ขึ้นไป</li>
+  <li><b>Python 3.9 ขึ้นไป</b></li>
+  <li>สาย RS-232 หรือตัวแปลง USB-to-Serial พร้อมไดรเวอร์ (เช่น FTDI, CH340, PL2303, CP210x)</li>
+  <li>Chrome หรือ Edge (สำหรับ Scale Port Scanner แบบหน้าเว็บ)</li>
+  <li>เครือข่ายที่เชื่อมไปยังเซิร์ฟเวอร์ PostgreSQL ได้ (พอร์ต 5432 หรือพอร์ตที่ใช้จริง)</li>
+</ul>
+</div>
+<div>
+<h3>ฝั่งฐานข้อมูล</h3>
+<ul>
+  <li>PostgreSQL 12 ขึ้นไป</li>
+  <li>ผู้ใช้ที่มีสิทธิ์สร้างตาราง (ใช้ครั้งเดียวตอนติดตั้ง)</li>
+  <li>ชื่อฐานข้อมูลที่จะเก็บข้อมูล</li>
+  <li>สิทธิ์ให้เครื่องหน้างานเชื่อมต่อได้ (<code>pg_hba.conf</code>)</li>
+</ul>
+<h3>ข้อมูลที่ควรมีก่อนเริ่ม</h3>
+<ul>
+  <li>ยี่ห้อ/รุ่นหัวอ่าน และคู่มือ (ถ้ามี)</li>
+  <li>รหัสเครื่องชั่งที่จะใช้ เช่น <code>SCALE-01</code></li>
+</ul>
+</div>
+</div>
+
+<h3>ติดตั้ง Python บน Windows</h3>
+<div class="step"><div class="n">1</div><div class="b">ดาวน์โหลดจาก <code>python.org/downloads</code> (เวอร์ชัน 3.9 ขึ้นไป)</div></div>
+<div class="step"><div class="n">2</div><div class="b">ตอนติดตั้ง <b>ติ๊ก “Add python.exe to PATH”</b> แล้วกด Install Now</div></div>
+<div class="step"><div class="n">3</div><div class="b">เปิด Command Prompt ใหม่ แล้วตรวจสอบ:
+<pre>python --version</pre></div></div>
+
+<h3>ติดตั้ง Python บน Ubuntu</h3>
+<pre><span class="c"># Ubuntu มี Python 3 มาแล้ว ติดตั้งเพิ่มเฉพาะ venv</span>
+sudo apt update
+sudo apt install -y python3-venv</pre>
+
+<div class="box note"><b>ดาวน์โหลดโปรแกรม</b>
+เลือกวิธีใดวิธีหนึ่ง:<br>
+• ดาวน์โหลด ZIP: <code>github.com/J-attapon-lt/scale-scanner/archive/refs/heads/main.zip</code> แล้วแตกไฟล์ เช่นไว้ที่ <code>C:\scale-scanner</code><br>
+• หรือใช้ git: <code>git clone https://github.com/J-attapon-lt/scale-scanner.git</code></div>
+</section>
+
+<!-- =============================== 3 =============================== -->
+<section>
+<h2>3. หาค่าพอร์ตด้วย Scale Port Scanner</h2>
+<div class="box warn"><b>ก่อนสแกน</b>
+• ปิดโปรแกรมชั่งอื่นที่ใช้พอร์ตเดียวกัน — <b>อย่าสแกนขณะเครื่องชั่งกำลังใช้งานจริง</b><br>
+• ตั้งหัวอ่านเป็นโหมดส่งข้อมูลต่อเนื่อง (continuous) หรือเตรียมกดปุ่ม Print ระหว่างสแกน</div>
+
+<h3>วิธีที่ 1: หน้าเว็บ (แนะนำสำหรับตรวจหน้างาน)</h3>
+<div class="step"><div class="n">1</div><div class="b">เปิด <code>https://j-attapon-lt.github.io/scale-scanner/</code> ด้วย <b>Chrome หรือ Edge</b> บนคอมพิวเตอร์ (Firefox, Safari และมือถือใช้ไม่ได้)</div></div>
+<div class="step"><div class="n">2</div><div class="b">กด <b>เลือกพอร์ต…</b> แล้วเลือกพอร์ตของหัวอ่าน — หน้าเว็บจะแสดงชนิดชิป เช่น CH340, FTDI</div></div>
+<div class="step"><div class="n">3</div><div class="b">เลือก baud ที่จะลอง (ค่าเริ่มต้นครอบคลุมค่าที่ใช้บ่อย) แล้วกด <b>▶ เริ่มสแกน</b> ใช้เวลาประมาณ 20 วินาที</div></div>
+<div class="step"><div class="n">4</div><div class="b">อ่านผลสรุป เช่น <code>9600 7E1</code> และดูว่าขึ้น <span class="tag t-ok">ยืนยันแล้ว</span> หรือไม่ — จดค่าไว้ใช้ในขั้นตอนที่ 6</div></div>
+
+<div class="fig"><img src="scanner.png" style="width:82%"><div class="cap">ภาพที่ 1 — ผลการสแกน (ภาพจากการทดสอบด้วยอุปกรณ์จำลอง)</div></div>
+</section>
+
+<section class="cont" style="break-before:page">
+<h3>วิธีที่ 2: สคริปต์ Python (ได้ชื่อ COM และ Serial Number)</h3>
+<pre><span class="c">:: Windows — ในโฟลเดอร์ scale-scanner</span>
+tools\setup_env.bat
+tools\.venv\Scripts\python tools\scale_scanner.py --list
+tools\.venv\Scripts\python tools\scale_scanner.py --port COM3 --dtr off --rts off</pre>
+<pre><span class="c"># Ubuntu</span>
+./tools/setup_env.sh
+tools/.venv/bin/python tools/scale_scanner.py --list
+tools/.venv/bin/python tools/scale_scanner.py --port /dev/ttyUSB0 --dtr off --rts off</pre>
+
+<h3>อ่านผลการสแกน</h3>
+<table>
+  <tr><th style="width:26%">ผลที่ได้</th><th>ความหมาย</th></tr>
+  <tr><td><code>8N1</code></td><td>dataBits = 8, parity = none, stopBits = 1</td></tr>
+  <tr><td><code>7E1</code></td><td>dataBits = 7, parity = even, stopBits = 1</td></tr>
+  <tr><td><code>7O1</code></td><td>dataBits = 7, parity = odd, stopBits = 1</td></tr>
+  <tr><td><code>7N2</code></td><td>dataBits = 7, parity = none, stopBits = 2</td></tr>
+  <tr><td>คะแนน ≥ 70</td><td>อ่านออกเป็นข้อความชัดเจน</td></tr>
+  <tr><td>คะแนน 40–69</td><td>อ่านออกบางส่วน — ควรตรวจกับคู่มือหัวอ่าน</td></tr>
+  <tr><td>ไม่พบค่า</td><td>ตรวจสาย TX/RX/GND, โหมดส่งข้อมูลของหัวอ่าน หรือเพิ่มเวลาอ่าน</td></tr>
+</table>
+<div class="box note"><b>เรื่อง stopBits</b>ฝั่งรับแยก stopBits 1 กับ 2 ไม่ได้ (อ่านด้วย 1 ได้ทั้งคู่) จึงไม่มีผลต่อการอ่านค่าน้ำหนัก</div>
+<div class="box note"><b>เรื่อง DTR/RTS</b>pyserial ตั้ง DTR/RTS = ON ตอนเปิดพอร์ตตามค่าปริยาย ถ้าอุปกรณ์ reset ตัวเองเมื่อเปิดพอร์ต ให้ใช้ <code>--dtr off --rts off</code> (และตั้งค่าเดียวกันใน config.ini ของ Agent)</div>
+</section>
+
+<!-- =============================== 4 =============================== -->
+<section>
+<h2>4. เตรียมฐานข้อมูล PostgreSQL</h2>
+<p>ทำครั้งเดียวโดยผู้ดูแลฐานข้อมูล ไฟล์ <code>agent/schema.sql</code> ใช้ <code>IF NOT EXISTS</code> ทั้งหมด — <b>รันซ้ำได้ ไม่ลบหรือแก้ข้อมูลเดิม</b></p>
+
+<div class="step"><div class="n">1</div><div class="b"><p>สร้างฐานข้อมูล (ข้ามได้ถ้าจะใช้ฐานข้อมูลที่มีอยู่)</p>
+<pre>psql -h &lt;host&gt; -U &lt;admin_user&gt; -c "CREATE DATABASE weighing"</pre></div></div>
+
+<div class="step"><div class="n">2</div><div class="b"><p>สร้างตาราง</p>
+<pre>psql -h &lt;host&gt; -U &lt;admin_user&gt; -d weighing -f agent/schema.sql</pre></div></div>
+
+<div class="step"><div class="n">3</div><div class="b"><p>สร้างผู้ใช้สำหรับ Agent ด้วยสิทธิ์น้อยที่สุด (<b>เปลี่ยนรหัสผ่านก่อนรัน</b>)</p>
+<pre>CREATE ROLE scale_agent LOGIN PASSWORD '<span class="p">ตั้งรหัสผ่านที่ปลอดภัย</span>';
+GRANT CONNECT ON DATABASE weighing TO scale_agent;
+GRANT USAGE ON SCHEMA public TO scale_agent;
+GRANT INSERT ON scale_readings TO scale_agent;
+GRANT SELECT (reading_uuid) ON scale_readings TO scale_agent;
+GRANT USAGE ON SEQUENCE scale_readings_id_seq TO scale_agent;</pre></div></div>
+
+<table>
+  <tr><th style="width:42%">สิทธิ์</th><th>เหตุผล</th></tr>
+  <tr><td class="k">INSERT</td><td>บันทึกค่าน้ำหนัก</td></tr>
+  <tr><td class="k">SELECT (reading_uuid)</td><td><b>จำเป็น</b> สำหรับการกันข้อมูลซ้ำ (<code>ON CONFLICT</code>) — อ่านได้เฉพาะคอลัมน์ UUID ไม่เห็นค่าน้ำหนัก</td></tr>
+  <tr><td class="k">USAGE ON SEQUENCE</td><td>ให้คอลัมน์ <code>id</code> รันเลขได้</td></tr>
+</table>
+<div class="box danger"><b>อย่าข้ามสิทธิ์ SELECT (reading_uuid)</b>ถ้าไม่มี การบันทึกจะล้มเหลวด้วยข้อความ <code>permission denied for table scale_readings</code> (ข้อมูลยังค้างอยู่ในคิว ไม่หาย และจะส่งเข้าเองเมื่อเพิ่มสิทธิ์แล้ว)</div>
+
+<div class="step"><div class="n">4</div><div class="b"><p>อนุญาตให้เครื่องหน้างานเชื่อมต่อ — เพิ่มบรรทัดใน <code>pg_hba.conf</code> (แก้ IP ให้ตรงกับเครื่องหน้างาน)</p>
+<pre>host  weighing  scale_agent  192.168.1.50/32  scram-sha-256</pre>
+<p>แล้ว <b>reload</b> (ไม่ต้อง restart — ไม่กระทบผู้ใช้ที่เชื่อมต่ออยู่):</p>
+<pre>SELECT pg_reload_conf();</pre></div></div>
+<div class="box warn"><b>ข้อควรระวัง</b>ถ้า PostgreSQL ยังไม่รับการเชื่อมต่อจากเครือข่าย (<code>listen_addresses = 'localhost'</code>) การแก้ค่านี้ <b>ต้อง restart</b> ซึ่งกระทบระบบที่ใช้ฐานข้อมูลอยู่ — ควรวางแผนช่วงเวลาที่ไม่มีการใช้งาน</div>
+</section>
+
+<!-- =============================== 5 =============================== -->
+<section>
+<h2>5. ติดตั้ง Scale Agent</h2>
+<h3>Windows</h3>
+<div class="step"><div class="n">1</div><div class="b">เปิด Command Prompt แล้วเข้าโฟลเดอร์ agent
+<pre>cd C:\scale-scanner\agent</pre></div></div>
+<div class="step"><div class="n">2</div><div class="b">สร้าง virtual environment และติดตั้งไลบรารี (pyserial, psycopg)
+<pre>setup_env.bat</pre></div></div>
+<div class="step"><div class="n">3</div><div class="b">สร้างไฟล์ตั้งค่า
+<pre>copy config.example.ini config.ini
+notepad config.ini</pre></div></div>
+<div class="step"><div class="n">4</div><div class="b">ตั้งรหัสผ่านฐานข้อมูลเป็นตัวแปรสภาพแวดล้อมของผู้ใช้ Windows (ไม่ต้องเก็บในไฟล์)
+<pre>setx PGPASSWORD "รหัสผ่านของ scale_agent"</pre>
+ปิดแล้วเปิด Command Prompt ใหม่เพื่อให้ค่ามีผล</div></div>
+
+<h3>Ubuntu</h3>
+<pre>cd /opt/scale-scanner/agent
+./setup_env.sh
+cp config.example.ini config.ini
+nano config.ini
+<span class="c"># ให้ผู้ใช้เปิดพอร์ต Serial ได้ (logout/login ใหม่หลังรัน ไม่ต้อง restart เครื่อง)</span>
+sudo usermod -aG dialout $USER</pre>
+
+<div class="box note"><b>ทางเลือกเก็บรหัสผ่าน: ไฟล์ pgpass</b>
+Windows: <code>%APPDATA%\postgresql\pgpass.conf</code> · Ubuntu: <code>~/.pgpass</code> (สิทธิ์ไฟล์ 600)<br>
+รูปแบบ: <code>host:port:database:user:password</code> เช่น <code>192.168.1.10:5432:weighing:scale_agent:xxxx</code></div>
+</section>
+
+<!-- =============================== 6 =============================== -->
+<section>
+<h2>6. ตั้งค่า config.ini</h2>
+<table>
+  <tr><th style="width:24%">หัวข้อ / ค่า</th><th style="width:22%">ตัวอย่าง</th><th>คำอธิบาย</th></tr>
+  <tr><td class="k">[scale] code</td><td class="k">SCALE-01</td><td>รหัสเครื่องชั่ง บันทึกในคอลัมน์ <code>scale_code</code> — ใช้รหัสไม่ซ้ำกันในแต่ละเครื่อง</td></tr>
+  <tr><td class="k">[serial] port</td><td class="k">COM3<br>/dev/ttyUSB0</td><td>พอร์ตของหัวอ่าน</td></tr>
+  <tr><td class="k">baudrate</td><td class="k">9600</td><td rowspan="4">ใช้ค่าจาก Scale Port Scanner<br>เช่นผล <code>9600 7E1</code> → baudrate = 9600, databits = 7, parity = even, stopbits = 1</td></tr>
+  <tr><td class="k">databits</td><td class="k">7 / 8</td></tr>
+  <tr><td class="k">parity</td><td class="k">none / even / odd</td></tr>
+  <tr><td class="k">stopbits</td><td class="k">1 / 2</td></tr>
+  <tr><td class="k">dtr, rts</td><td class="k">off</td><td>เว้นว่าง = ค่าปริยาย (on) · ใส่ off ถ้าอุปกรณ์ reset เมื่อเปิดพอร์ต</td></tr>
+  <tr><td class="k">[parse] weight_regex</td><td class="k">(ดูด้านล่าง)</td><td>รูปแบบดึงค่าน้ำหนักจากข้อความ ต้องมี group <code>weight</code> และอาจมี <code>unit</code></td></tr>
+  <tr><td class="k">default_unit</td><td class="k">kg</td><td>หน่วยที่ใช้เมื่อข้อความไม่มีหน่วย</td></tr>
+  <tr><td class="k">stable_regex</td><td class="k">^ST</td><td>รูปแบบที่บอกว่าค่านิ่งจากหัวอ่าน · เว้นว่าง = ใช้การนับค่าซ้ำแทน</td></tr>
+  <tr><td class="k">stable_count</td><td class="k">5</td><td>ถือว่านิ่งเมื่อค่าเท่าเดิมติดกันกี่ครั้ง (ใช้เมื่อ stable_regex ว่าง)</td></tr>
+  <tr><td class="k">[save] require_stable</td><td class="k">true</td><td>true = ไม่ให้บันทึกถ้าค่ายังไม่นิ่ง</td></tr>
+  <tr><td class="k">max_age_seconds</td><td class="k">3</td><td>ไม่ให้บันทึกถ้าไม่ได้รับข้อมูลจากหัวอ่านเกินกี่วินาที</td></tr>
+  <tr><td class="k">[postgres] host, port</td><td class="k">192.168.1.10<br>5432</td><td>เซิร์ฟเวอร์ฐานข้อมูล</td></tr>
+  <tr><td class="k">dbname, user</td><td class="k">weighing<br>scale_agent</td><td>ฐานข้อมูลและผู้ใช้จากขั้นตอนที่ 4</td></tr>
+  <tr><td class="k">password</td><td class="k">(เว้นว่าง)</td><td><b>แนะนำเว้นว่าง</b> แล้วใช้ PGPASSWORD หรือ pgpass</td></tr>
+  <tr><td class="k">sslmode</td><td class="k">prefer</td><td>disable / prefer / require / verify-full</td></tr>
+  <tr><td class="k">[agent] http_host</td><td class="k">127.0.0.1</td><td>หน้าเว็บบันทึก — <b>ค่าปริยายเปิดเฉพาะเครื่องนี้</b></td></tr>
+  <tr><td class="k">http_port</td><td class="k">8765</td><td>พอร์ตหน้าเว็บ</td></tr>
+</table>
+
+<h3>การตั้ง weight_regex</h3>
+<p>ค่าเริ่มต้นดึง <b>ตัวเลขตัวแรกที่พบ</b> ในบรรทัด ตามด้วยหน่วย (ถ้ามี):</p>
+<pre>weight_regex = (?P&lt;weight&gt;[-+]?\s*\d+(?:[.,]\d+)?)\s*(?P&lt;unit&gt;kg|g|t|lb)?</pre>
+<div class="box warn"><b>ต้องตรวจกับข้อความจริงของหัวอ่านเสมอ</b>
+รูปแบบข้อความของหัวอ่านแต่ละยี่ห้อ/รุ่นต่างกัน ถ้าบรรทัดมีตัวเลขอื่นนำหน้าค่าน้ำหนัก (เช่น หมายเลขเครื่อง) ค่าเริ่มต้นจะอ่านผิด — ดูข้อความดิบได้จากขั้นตอนที่ 7 (<code>--check</code>) แล้วปรับ regex ให้ตรง</div>
+</section>
+
+<!-- =============================== 7 =============================== -->
+<section>
+<h2>7. ตรวจสอบก่อนใช้งาน (--check)</h2>
+<p>คำสั่งนี้ <b>ไม่บันทึกข้อมูลใด ๆ</b> — อ่านพอร์ต 5 วินาที แสดงการ parse แล้วเชื่อมต่อฐานข้อมูลและ <b>ทดลอง INSERT จริงแล้ว ROLLBACK</b></p>
+<pre><span class="c">:: Windows</span>
+.venv\Scripts\python scale_agent.py --check
+<span class="c"># Ubuntu</span>
+.venv/bin/python scale_agent.py --check</pre>
+
+<h3>ผลที่ถูกต้อง</h3>
+<pre>[1] เปิดพอร์ต COM3 9600 7E1 อ่าน 5 วินาที
+    <span class="p">✓</span> ได้ 50 บรรทัด, parse ได้ 50
+      raw='&lt;ข้อความดิบจากหัวอ่าน&gt;'  → weight=12.34 unit=kg stable_flag=None
+      สถานะนิ่งตอนจบ: True
+[2] ต่อ PostgreSQL 192.168.1.10:5432/weighing user=scale_agent
+    <span class="p">✓</span> เชื่อมต่อได้, พบตาราง scale_readings
+    <span class="p">✓</span> ทดลอง INSERT ได้ (ROLLBACK แล้ว ไม่มีข้อมูลค้าง)
+ผล: พร้อมใช้งาน</pre>
+
+<h3>ตรวจ 3 จุด</h3>
+<ol>
+  <li><b>raw</b> — ตรงกับที่หน้าจอหัวอ่านแสดงหรือไม่</li>
+  <li><b>weight</b> — ค่าที่ parse ได้ตรงกับน้ำหนักบนหน้าจอหัวอ่านหรือไม่ (ทดสอบด้วยตุ้มน้ำหนักมาตรฐานถ้ามี)</li>
+  <li><b>ผล</b> — ต้องเป็น <b>“พร้อมใช้งาน”</b> ถ้าไม่ใช่ ดูข้อความ ✗ และหัวข้อที่ 11 การแก้ปัญหา</li>
+</ol>
+<div class="box ok"><b>ทดสอบค่านิ่ง</b>วางของบนเครื่องชั่งแล้วรัน <code>--check</code> อีกครั้ง “สถานะนิ่งตอนจบ” ควรเป็น True เมื่อค่าบนหัวอ่านนิ่ง และเป็น False ระหว่างน้ำหนักเปลี่ยน</div>
+</section>
+
+<!-- =============================== 8 =============================== -->
+<section>
+<h2>8. การใช้งานประจำวัน</h2>
+<div class="step"><div class="n">1</div><div class="b">เริ่มโปรแกรม (ถ้ายังไม่ได้ตั้งเป็น service)
+<pre>.venv\Scripts\python scale_agent.py</pre></div></div>
+<div class="step"><div class="n">2</div><div class="b">เปิดเบราว์เซอร์ไปที่ <code>http://127.0.0.1:8765</code></div></div>
+<div class="step"><div class="n">3</div><div class="b">รอให้ค่านิ่ง (ตัวเลขเป็นสีเขียว ป้าย <span class="tag t-ok">นิ่ง</span>) ใส่หมายเหตุ (ถ้ามี) แล้วกด <b>บันทึก</b> หรือ <b>Enter</b></div></div>
+<div class="step"><div class="n">4</div><div class="b">ดูสถานะในตารางด้านล่าง — <span class="tag t-ok">เข้า DB แล้ว</span> คือบันทึกสำเร็จ</div></div>
+
+<div class="fig"><img src="agent_ui.png" style="width:66%"><div class="cap">ภาพที่ 2 — หน้าจอ Scale Agent (ภาพจากการทดสอบ ค่าน้ำหนักและหมายเหตุเป็นข้อมูลทดสอบ)</div></div>
+
+<h3>ความหมายของป้ายสถานะ</h3>
+<table>
+  <tr><th style="width:34%">ป้าย</th><th>ความหมาย / สิ่งที่ต้องทำ</th></tr>
+  <tr><td><span class="tag t-ok">หัวอ่าน: COM3</span></td><td>เชื่อมต่อหัวอ่านอยู่</td></tr>
+  <tr><td><span class="tag t-bad">หัวอ่านไม่เชื่อมต่อ</span></td><td>ตรวจสาย/พอร์ต — โปรแกรมจะลองต่อใหม่เอง</td></tr>
+  <tr><td><span class="tag t-ok">นิ่ง</span> / <span class="tag t-warn">ยังไม่นิ่ง</span></td><td>บันทึกได้เมื่อ “นิ่ง” เท่านั้น (ถ้า require_stable = true)</td></tr>
+  <tr><td><span class="tag t-mute">ไม่มีข้อมูล</span></td><td>ไม่ได้รับข้อมูลจากหัวอ่านเกินเวลาที่กำหนด — ตัวเลขเป็นสีเทา บันทึกไม่ได้</td></tr>
+  <tr><td><span class="tag t-ok">DB: ปกติ</span> / <span class="tag t-bad">DB: …</span></td><td>สถานะการส่งเข้าฐานข้อมูลครั้งล่าสุด พร้อมสาเหตุถ้าผิดพลาด</td></tr>
+  <tr><td><span class="tag t-warn">ค้างส่ง N</span></td><td>มีรายการในคิวที่ยังไม่เข้าฐานข้อมูล — <b>ข้อมูลไม่หาย</b> จะส่งเองเมื่อฐานข้อมูลกลับมา</td></tr>
+  <tr><td><span class="tag t-warn">รอส่ง</span> / <span class="tag t-bad">ส่งไม่สำเร็จ (จะลองใหม่)</span></td><td>สถานะของแต่ละรายการในตาราง</td></tr>
+</table>
+</section>
+
+<!-- =============================== 9 =============================== -->
+<section>
+<h2>9. รันเป็น Service อัตโนมัติ</h2>
+<h3>Windows — Task Scheduler</h3>
+<div class="step"><div class="n">1</div><div class="b">เปิด <b>Task Scheduler</b> → <b>Create Task…</b></div></div>
+<div class="step"><div class="n">2</div><div class="b">แท็บ <b>General</b>: ตั้งชื่อ <code>Scale Agent</code></div></div>
+<div class="step"><div class="n">3</div><div class="b">แท็บ <b>Triggers</b> → New → <b>At log on</b></div></div>
+<div class="step"><div class="n">4</div><div class="b">แท็บ <b>Actions</b> → New → Start a program
+<table style="margin-top:4px">
+  <tr><td style="width:30%">Program/script</td><td class="k">C:\scale-scanner\agent\.venv\Scripts\pythonw.exe</td></tr>
+  <tr><td>Add arguments</td><td class="k">scale_agent.py --config config.ini</td></tr>
+  <tr><td>Start in</td><td class="k">C:\scale-scanner\agent</td></tr>
+</table></div></div>
+<div class="step"><div class="n">5</div><div class="b">แท็บ <b>Settings</b>: ติ๊ก “If the task fails, restart every 1 minute” และ<b>เอาติ๊ก</b> “Stop the task if it runs longer than…” <b>ออก</b></div></div>
+<div class="box note"><b>หมายเหตุ</b>ใช้ <code>pythonw.exe</code> เพื่อไม่ให้มีหน้าต่างดำค้าง ดู log ได้ที่ <code>agent\scale_agent.log</code> และ PGPASSWORD ที่ตั้งด้วย <code>setx</code> ใช้ได้กับ Task ที่รันด้วยผู้ใช้เดียวกัน</div>
+
+<h3>Ubuntu — systemd</h3>
+<p>แก้ <code>User</code>, <code>WorkingDirectory</code> และ <code>ExecStart</code> ใน <code>scale-agent.service</code> ให้ตรงกับเครื่อง แล้ว:</p>
+<pre><span class="c"># เก็บรหัสผ่านในไฟล์ที่อ่านได้เฉพาะ root</span>
+echo 'PGPASSWORD=xxxx' | sudo tee /etc/scale-agent.env &gt;/dev/null
+sudo chmod 600 /etc/scale-agent.env
+
+sudo cp scale-agent.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now scale-agent
+
+<span class="c"># ตรวจสถานะ / ดู log</span>
+systemctl status scale-agent
+journalctl -u scale-agent -f</pre>
+</section>
+
+<!-- =============================== 10 =============================== -->
+<section>
+<h2>10. ตรวจข้อมูลในฐานข้อมูล</h2>
+<p>รันด้วยผู้ใช้ที่มีสิทธิ์อ่าน (ผู้ใช้ <code>scale_agent</code> อ่านค่าน้ำหนักไม่ได้โดยตั้งใจ)</p>
+<pre><span class="c">-- 20 รายการล่าสุด</span>
+SELECT read_at, scale_code, weight, unit, is_stable, note
+FROM scale_readings
+ORDER BY read_at DESC
+LIMIT 20;
+
+<span class="c">-- สรุปรายวันแยกเครื่องชั่ง</span>
+SELECT date(read_at AT TIME ZONE 'Asia/Bangkok') AS day, scale_code,
+       count(*) AS times, sum(weight) AS total_weight
+FROM scale_readings
+GROUP BY 1, 2
+ORDER BY 1 DESC, 2;
+
+<span class="c">-- รายการที่เคยค้างส่ง (เข้าฐานข้อมูลช้ากว่าเวลากดบันทึกเกิน 1 นาที)</span>
+SELECT read_at, inserted_at, scale_code, weight
+FROM scale_readings
+WHERE inserted_at - read_at &gt; interval '1 minute';</pre>
+
+<h3>โครงสร้างตาราง scale_readings</h3>
+<table>
+  <tr><th style="width:22%">คอลัมน์</th><th style="width:18%">ชนิด</th><th>ความหมาย</th></tr>
+  <tr><td class="k">id</td><td class="k">bigserial</td><td>เลขลำดับ</td></tr>
+  <tr><td class="k">reading_uuid</td><td class="k">uuid</td><td>รหัสจาก Agent ใช้กันข้อมูลซ้ำ</td></tr>
+  <tr><td class="k">scale_code</td><td class="k">text</td><td>รหัสเครื่องชั่ง</td></tr>
+  <tr><td class="k">weight</td><td class="k">numeric(14,3)</td><td>ค่าน้ำหนัก</td></tr>
+  <tr><td class="k">unit</td><td class="k">text</td><td>หน่วย</td></tr>
+  <tr><td class="k">is_stable</td><td class="k">boolean</td><td>ค่านิ่งตอนกดบันทึกหรือไม่</td></tr>
+  <tr><td class="k">raw_line</td><td class="k">text</td><td>ข้อความดิบจากหัวอ่าน</td></tr>
+  <tr><td class="k">note</td><td class="k">text</td><td>หมายเหตุที่ผู้ใช้กรอก</td></tr>
+  <tr><td class="k">read_at</td><td class="k">timestamptz</td><td>เวลาที่กดบันทึก (เวลาเครื่องหน้างาน)</td></tr>
+  <tr><td class="k">source_host</td><td class="k">text</td><td>ชื่อเครื่องที่รัน Agent</td></tr>
+  <tr><td class="k">inserted_at</td><td class="k">timestamptz</td><td>เวลาที่เข้าฐานข้อมูลจริง</td></tr>
+</table>
+<div class="box warn"><b>นาฬิกาเครื่องหน้างาน</b><code>read_at</code> ใช้เวลาของเครื่องหน้างาน ควรเปิดการตั้งเวลาอัตโนมัติ (NTP) ให้ตรง</div>
+</section>
+
+<!-- =============================== 11 =============================== -->
+<section>
+<h2>11. การแก้ปัญหา</h2>
+<table>
+  <tr><th style="width:34%">อาการ / ข้อความ</th><th style="width:30%">สาเหตุที่เป็นไปได้</th><th>วิธีแก้</th></tr>
+  <tr><td>Scanner: “เบราว์เซอร์นี้ไม่รองรับ Web Serial”</td><td>ใช้ Firefox / Safari / มือถือ</td><td>ใช้ Chrome หรือ Edge บนคอมพิวเตอร์</td></tr>
+  <tr><td>Scanner: ไม่พบค่าที่อ่านออก</td><td>สายผิด, หัวอ่านไม่ส่งข้อมูลเอง</td><td>ตรวจสาย TX/RX/GND (อาจต้องสลับ TX/RX หรือใช้สาย null-modem) · ตั้งโหมด continuous หรือกด Print ระหว่างสแกน</td></tr>
+  <tr><td>เปิดพอร์ตไม่ได้ / Access denied / already open</td><td>โปรแกรมอื่นใช้พอร์ตอยู่</td><td>ปิดโปรแกรมนั้นก่อน — <b>อย่าแย่งพอร์ตของระบบที่ใช้งานอยู่</b></td></tr>
+  <tr><td>Ubuntu: Permission denied /dev/ttyUSB0</td><td>ผู้ใช้ไม่อยู่ในกลุ่ม dialout</td><td><code>sudo usermod -aG dialout $USER</code> แล้ว logout/login</td></tr>
+  <tr><td>หัวอ่าน reset / ดับเมื่อเปิดโปรแกรม</td><td>อุปกรณ์ตอบสนองต่อ DTR/RTS</td><td>ตั้ง <code>dtr = off</code>, <code>rts = off</code></td></tr>
+  <tr><td>--check: parse น้ำหนักไม่ได้เลย</td><td>weight_regex ไม่ตรงรูปแบบ</td><td>ดูข้อความ raw แล้วปรับ regex</td></tr>
+  <tr><td>ค่าน้ำหนักที่ได้ไม่ตรงกับหน้าจอหัวอ่าน</td><td>regex จับตัวเลขอื่น</td><td>ปรับ regex ให้เจาะจงตำแหน่งค่าน้ำหนัก</td></tr>
+  <tr><td>ป้าย “ยังไม่นิ่ง” ตลอด</td><td>ค่ามีการแกว่งเล็กน้อย หรือ stable_regex ไม่ตรง</td><td>ตรวจ stable_regex / ลด stable_count / ตรวจการตั้งค่า filter ของหัวอ่าน</td></tr>
+  <tr><td>DB: password authentication failed</td><td>รหัสผ่านผิด / ไม่ได้ตั้ง PGPASSWORD</td><td>ตรวจรหัสผ่านและเปิดหน้าต่างใหม่หลัง setx</td></tr>
+  <tr><td>DB: no pg_hba.conf entry</td><td>ยังไม่อนุญาต IP เครื่องหน้างาน</td><td>เพิ่มบรรทัดใน pg_hba.conf แล้ว <code>SELECT pg_reload_conf();</code></td></tr>
+  <tr><td>DB: connection refused / timeout</td><td>Firewall หรือ PostgreSQL ไม่รับจากเครือข่าย</td><td>ตรวจ firewall พอร์ต 5432 และ listen_addresses (ดูข้อควรระวังหัวข้อ 4)</td></tr>
+  <tr><td>DB: permission denied for table scale_readings</td><td>ขาดสิทธิ์ เช่น SELECT (reading_uuid)</td><td>รันคำสั่ง GRANT ในหัวข้อ 4 ให้ครบ — รายการค้างจะส่งเข้าเอง</td></tr>
+  <tr><td>หน้าเว็บ 127.0.0.1:8765 เปิดไม่ได้</td><td>Agent ไม่ได้รัน / พอร์ตชน</td><td>ดู <code>scale_agent.log</code> · เปลี่ยน http_port</td></tr>
+</table>
+
+<h3>ข้อควรระวังด้านความปลอดภัยและข้อมูล</h3>
+<ul>
+  <li><b>อย่าลบ <code>scale_queue.sqlite3</code></b> ขณะยังมีรายการค้างส่ง (รายการที่ส่งแล้วจะลบเองหลัง 30 วัน)</li>
+  <li>หน้าเว็บบันทึก <b>ไม่มีระบบล็อกอิน</b> — คงค่า <code>http_host = 127.0.0.1</code> ไว้ ถ้าเปลี่ยนเป็น <code>0.0.0.0</code> ใครเข้าถึงพอร์ตได้ก็กดบันทึกได้</li>
+  <li>ไม่เก็บรหัสผ่านฐานข้อมูลในไฟล์ <code>config.ini</code> และไม่ commit ไฟล์นี้ขึ้น Git (มีอยู่ใน .gitignore แล้ว)</li>
+  <li>Agent และ Scanner <b>อ่านอย่างเดียว</b> ไม่ส่งข้อมูลหรือคำสั่งใด ๆ ไปที่หัวอ่าน</li>
+</ul>
+</section>
+
+<!-- =============================== 12 =============================== -->
+<section>
+<h2>12. Checklist การติดตั้ง</h2>
+<table style="margin-bottom:12px">
+  <tr><td style="width:30%">รหัสเครื่องชั่ง</td><td></td><td style="width:20%">สถานที่</td><td></td></tr>
+  <tr><td>ยี่ห้อ / รุ่นหัวอ่าน</td><td></td><td>ชื่อเครื่องหน้างาน</td><td></td></tr>
+  <tr><td>พอร์ต / ค่าที่ได้</td><td></td><td>วันที่ติดตั้ง</td><td></td></tr>
+</table>
+<ul class="check">
+  <li>ติดตั้ง Python 3.9+ และไดรเวอร์ USB-to-Serial แล้ว</li>
+  <li>สแกนพอร์ตด้วย Scale Port Scanner ได้ผล “ยืนยันแล้ว” และจดค่าไว้</li>
+  <li>สร้างตาราง <code>scale_readings</code> ด้วย schema.sql แล้ว</li>
+  <li>สร้างผู้ใช้ <code>scale_agent</code> และ GRANT สิทธิ์ครบ 5 คำสั่ง (รวม SELECT (reading_uuid))</li>
+  <li>เพิ่ม pg_hba.conf และ <code>pg_reload_conf()</code> แล้ว</li>
+  <li>รัน setup_env และสร้าง config.ini แล้ว</li>
+  <li>ตั้งรหัสผ่านด้วย PGPASSWORD หรือ pgpass (ไม่อยู่ใน config.ini)</li>
+  <li><code>--check</code> ขึ้น “พร้อมใช้งาน”</li>
+  <li>ค่าน้ำหนักที่ parse ได้ตรงกับหน้าจอหัวอ่าน (ทดสอบด้วยตุ้มน้ำหนัก)</li>
+  <li>ทดสอบกดบันทึก 1 ครั้ง และพบข้อมูลในฐานข้อมูล</li>
+  <li>ทดสอบดึงสาย LAN ออก → กดบันทึก → เสียบกลับ → ข้อมูลเข้าฐานข้อมูลเอง</li>
+  <li>ตั้งเป็น service / Task Scheduler และทดสอบ restart เครื่องหน้างานแล้วโปรแกรมทำงานเอง</li>
+  <li>เวลาเครื่องหน้างานตรง (NTP)</li>
+  <li>แนะนำผู้ใช้งานเรื่องป้ายสถานะและการกดบันทึก</li>
+</ul>
+<div class="sign">
+  <div><div class="line"></div>ผู้ติดตั้ง<br>วันที่ ........./........./.........</div>
+  <div><div class="line"></div>ผู้ตรวจรับ<br>วันที่ ........./........./.........</div>
+</div>
+</section>
+
+</body>
+</html>
